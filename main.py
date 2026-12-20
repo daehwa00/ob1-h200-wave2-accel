@@ -95,7 +95,10 @@ def stage(task, root, link):
         assert decoder.eof and not decoder.unused_data
         assert wire.hexdigest() == f["sha"]
         with file.open("rb") as stream:
-            assert hashlib.file_digest(stream, "sha256").hexdigest() == f["raw_sha"]
+            raw = hashlib.sha256()
+            for chunk in iter(lambda: stream.read(8 * 2**20), b""):
+                raw.update(chunk)
+            assert raw.hexdigest() == f["raw_sha"]
         total += f["size"]
     assert total > 0
     return total
