@@ -42,6 +42,22 @@ if __name__=="__main__":
     data=link.request("probe")
     seconds=time.monotonic()-start
     assert len(data)==16*2**20 and sha(data)==digest
+    import tempfile
+    import zlib
+    os.environ["LIMIT"] = "36000"
+    import main
+
+    packed = zlib.compress(data, 1)
+    class Probe:
+        def request(self, path):
+            pos = int(path.split("/")[-1])
+            return packed[pos:pos + 8*2**20]
+    main.PLAN = {"inputs": {"0": {"task":"probe", "path":"probe.bin",
+        "sha":sha(packed), "raw_sha":digest, "size":len(packed)}}}
+    with tempfile.TemporaryDirectory() as tmp:
+        assert main.stage("probe", Path(tmp), Probe()) == len(packed)
+    assert __import__("shutil").disk_usage("/tmp").free > 16*2**30
+    torch.cuda.set_per_process_memory_fraction(21 * 2**30 / torch.cuda.get_device_properties(0).total_memory)
     times,layer,err=smoke(torch.device("cuda"))
     ck=out/"probe.pt"
     torch.save(layer.state_dict(),ck)

@@ -2,44 +2,8 @@
   "jobs": [
     {
       "wave": "W2",
-      "suite": "clinical_bio8",
-      "task": "PhysioNet2012",
-      "model": "TCN",
-      "heavy": true,
-      "core": false,
-      "cluster": "hangang"
-    },
-    {
-      "wave": "W2",
-      "suite": "clinical_bio8",
-      "task": "PhysioNet2012",
-      "model": "CNN1D",
-      "heavy": true,
-      "core": false,
-      "cluster": "hangang"
-    },
-    {
-      "wave": "W2",
-      "suite": "clinical_bio8",
-      "task": "PhysioNet2012",
-      "model": "LRU",
-      "heavy": true,
-      "core": false,
-      "cluster": "hangang"
-    },
-    {
-      "wave": "W2",
-      "suite": "clinical_bio8",
-      "task": "PhysioNet2012",
-      "model": "iTransformer",
-      "heavy": true,
-      "core": false,
-      "cluster": "hangang"
-    },
-    {
-      "wave": "W2",
-      "suite": "clinical_bio8",
-      "task": "PhysioNet2012",
+      "suite": "lra6",
+      "task": "Image",
       "model": "LSTM",
       "heavy": true,
       "core": false,
@@ -48,7 +12,16 @@
     {
       "wave": "W2",
       "suite": "lra6",
-      "task": "Text",
+      "task": "Retrieval",
+      "model": "LRU",
+      "heavy": true,
+      "core": false,
+      "cluster": "hangang"
+    },
+    {
+      "wave": "W2",
+      "suite": "lra6",
+      "task": "Retrieval",
       "model": "CNN1D",
       "heavy": true,
       "core": false,
@@ -57,7 +30,34 @@
     {
       "wave": "W2",
       "suite": "lra6",
-      "task": "Text",
+      "task": "Retrieval",
+      "model": "TCN",
+      "heavy": true,
+      "core": false,
+      "cluster": "hangang"
+    },
+    {
+      "wave": "W2",
+      "suite": "clinical_bio8",
+      "task": "Sleep-EDF",
+      "model": "LRU",
+      "heavy": true,
+      "core": false,
+      "cluster": "hangang"
+    },
+    {
+      "wave": "W2",
+      "suite": "clinical_bio8",
+      "task": "Sleep-EDF",
+      "model": "CNN1D",
+      "heavy": true,
+      "core": false,
+      "cluster": "hangang"
+    },
+    {
+      "wave": "W2",
+      "suite": "clinical_bio8",
+      "task": "Sleep-EDF",
       "model": "TCN",
       "heavy": true,
       "core": false,
@@ -67,34 +67,7 @@
       "wave": "W2",
       "suite": "lra6",
       "task": "Text",
-      "model": "LRU",
-      "heavy": true,
-      "core": false,
-      "cluster": "hangang"
-    },
-    {
-      "wave": "W2",
-      "suite": "lra6",
-      "task": "Image",
-      "model": "CNN1D",
-      "heavy": true,
-      "core": false,
-      "cluster": "hangang"
-    },
-    {
-      "wave": "W2",
-      "suite": "lra6",
-      "task": "Image",
-      "model": "TCN",
-      "heavy": true,
-      "core": false,
-      "cluster": "hangang"
-    },
-    {
-      "wave": "W2",
-      "suite": "lra6",
-      "task": "Image",
-      "model": "LRU",
+      "model": "LSTM",
       "heavy": true,
       "core": false,
       "cluster": "hangang"
@@ -103,24 +76,51 @@
       "wave": "W2",
       "suite": "lra6",
       "task": "ListOps",
-      "model": "CNN1D",
+      "model": "LSTM",
       "heavy": true,
       "core": false,
       "cluster": "hangang"
     },
     {
       "wave": "W2",
-      "suite": "lra6",
-      "task": "ListOps",
-      "model": "TCN",
+      "suite": "tser63",
+      "task": "PPGDalia_eq",
+      "model": "LSTM",
       "heavy": true,
       "core": false,
       "cluster": "hangang"
     },
     {
       "wave": "W2",
-      "suite": "lra6",
-      "task": "ListOps",
+      "suite": "tser63",
+      "task": "DailyTemperatureLatitude",
+      "model": "LSTM",
+      "heavy": false,
+      "core": false,
+      "cluster": "hangang"
+    },
+    {
+      "wave": "W2",
+      "suite": "tser63",
+      "task": "VentilatorPressure",
+      "model": "LSTM",
+      "heavy": false,
+      "core": false,
+      "cluster": "hangang"
+    },
+    {
+      "wave": "W2",
+      "suite": "clinical_bio8",
+      "task": "PhysioNet2019",
+      "model": "LSTM",
+      "heavy": true,
+      "core": false,
+      "cluster": "hangang"
+    },
+    {
+      "wave": "W2",
+      "suite": "clinical_bio8",
+      "task": "PhysioNet2019",
       "model": "LRU",
       "heavy": true,
       "core": false,
@@ -128,8 +128,8 @@
     },
     {
       "wave": "W2",
-      "suite": "lra6",
-      "task": "PathFinder",
+      "suite": "clinical_bio8",
+      "task": "PhysioNet2019",
       "model": "CNN1D",
       "heavy": true,
       "core": false,
@@ -137,8 +137,8 @@
     },
     {
       "wave": "W2",
-      "suite": "lra6",
-      "task": "PathFinder",
+      "suite": "clinical_bio8",
+      "task": "PhysioNet2019",
       "model": "TCN",
       "heavy": true,
       "core": false,
@@ -146,17 +146,17 @@
     },
     {
       "wave": "W2",
-      "suite": "lra6",
-      "task": "PathFinder",
-      "model": "LRU",
+      "suite": "clinical_bio8",
+      "task": "PhysioNet2019",
+      "model": "iTransformer",
       "heavy": true,
       "core": false,
       "cluster": "hangang"
     },
     {
       "wave": "W2",
-      "suite": "lra6",
-      "task": "Image",
+      "suite": "bakeoff_new30",
+      "task": "KeplerLightCurves",
       "model": "LSTM",
       "heavy": true,
       "core": false,
@@ -165,166 +165,242 @@
   ],
   "inputs": {
     "0": {
-      "size": 28297673,
-      "sha": "dbd2140ffc2ce7c6095300242f58640cb5b517777bbb82d96d8830545d1a8ed8",
-      "task": "PhysioNet2012",
-      "path": "physio.zip"
+      "size": 191,
+      "sha": "85b1be0858447dc3efb75ba1cbdbfd0a05f26aef51c4bb69bf9d2c6e490004dd",
+      "raw_sha": "e563f6cb76cd7ae6f29bdc30e62d3f634998d3f11e02ab8a9d4904c75a0fd347",
+      "path": "lra/benchmarks/cifar10_sequential_lra/metadata.json",
+      "task": "Image"
     },
     "1": {
-      "sha": "e563f6cb76cd7ae6f29bdc30e62d3f634998d3f11e02ab8a9d4904c75a0fd347",
-      "size": 382,
-      "task": "Image",
-      "path": "lra/benchmarks/cifar10_sequential_lra/metadata.json"
+      "size": 45164,
+      "sha": "a6769d2b41bdc304dc285136264068ef75207399764c2da470db63c669d91879",
+      "raw_sha": "ac30ddbd0617634fb4a6ec887b16779d080a7e771d48e8c4dfb671c3e5a4e555",
+      "path": "lra/benchmarks/cifar10_sequential_lra/train_labels.npy",
+      "task": "Image"
     },
     "2": {
-      "sha": "ac30ddbd0617634fb4a6ec887b16779d080a7e771d48e8c4dfb671c3e5a4e555",
-      "size": 360128,
-      "task": "Image",
-      "path": "lra/benchmarks/cifar10_sequential_lra/train_labels.npy"
+      "size": 57905,
+      "sha": "eae06731152ba743ad13b19b84246aceee433678286f229c76438df4d5db4989",
+      "raw_sha": "050306874348c483137314008661d3548ffa87692bc599a7bc5cbc73b27667b8",
+      "path": "lra/benchmarks/cifar10_sequential_lra/train_offsets0.npy",
+      "task": "Image"
     },
     "3": {
-      "sha": "050306874348c483137314008661d3548ffa87692bc599a7bc5cbc73b27667b8",
-      "size": 360136,
-      "task": "Image",
-      "path": "lra/benchmarks/cifar10_sequential_lra/train_offsets0.npy"
+      "size": 63524853,
+      "sha": "a031e2baef49af57268a9702b9905cdbd312d0b7fb25fbe2bb90cc5121cfafda",
+      "raw_sha": "2d94ed95e684f639747e58054b4358810e51b65d68a6a3d4d437f815f381f105",
+      "path": "lra/benchmarks/cifar10_sequential_lra/train_tokens0.npy",
+      "task": "Image"
     },
     "4": {
-      "sha": "2d94ed95e684f639747e58054b4358810e51b65d68a6a3d4d437f815f381f105",
-      "size": 184320128,
-      "task": "Image",
-      "path": "lra/benchmarks/cifar10_sequential_lra/train_tokens0.npy"
+      "size": 5146,
+      "sha": "f3248e5474c5085e664ef8180ae63807bc80bc80fc9f4e2da947dfa1ae5ebe91",
+      "raw_sha": "019442ed20437687a584935f3a04cedd2d291796788ab081af5a9f90fbd409c6",
+      "path": "lra/benchmarks/cifar10_sequential_lra/val_labels.npy",
+      "task": "Image"
     },
     "5": {
-      "sha": "019442ed20437687a584935f3a04cedd2d291796788ab081af5a9f90fbd409c6",
-      "size": 40128,
-      "task": "Image",
-      "path": "lra/benchmarks/cifar10_sequential_lra/val_labels.npy"
+      "size": 6579,
+      "sha": "93068fe4826d23e5b84d308355146b6485b6e041ba55546860d732862bd12f8d",
+      "raw_sha": "855a3cef74ac885a4e9890f6fa5f7990269df7c835abca6c050ee438389f0a63",
+      "path": "lra/benchmarks/cifar10_sequential_lra/val_offsets0.npy",
+      "task": "Image"
     },
     "6": {
-      "sha": "855a3cef74ac885a4e9890f6fa5f7990269df7c835abca6c050ee438389f0a63",
-      "size": 40136,
-      "task": "Image",
-      "path": "lra/benchmarks/cifar10_sequential_lra/val_offsets0.npy"
+      "size": 7059809,
+      "sha": "e767801f5092b4a46e995f9060d617cb004760712076699f2bdfd9b9eafa6e28",
+      "raw_sha": "f1d4c2923a0c747970e5a72d7924fccaa15938768b20a1043ef1e8f69239324f",
+      "path": "lra/benchmarks/cifar10_sequential_lra/val_tokens0.npy",
+      "task": "Image"
     },
     "7": {
-      "sha": "f1d4c2923a0c747970e5a72d7924fccaa15938768b20a1043ef1e8f69239324f",
-      "size": 20480128,
-      "task": "Image",
-      "path": "lra/benchmarks/cifar10_sequential_lra/val_tokens0.npy"
+      "size": 108,
+      "sha": "d25950dab973429d109b0acbf3bfa6ef7ea9b513c4ce4170c88bb5ada3707a57",
+      "raw_sha": "d5051500ece06c6a0dc1e2280fb53c645780fd2f30d13f37f2e8b95b6710b44b",
+      "path": "lra/benchmarks/acl_retrieval_lra/metadata.json",
+      "task": "Retrieval"
     },
     "8": {
-      "sha": "0311c14dbdc8d3834c30841a2396a6298546babcca41071a97416b010909ebf3",
-      "size": 173,
-      "task": "Text",
-      "path": "lra/benchmarks/imdb_lra/metadata.json"
+      "size": 31089,
+      "sha": "1dc111916bc640febb81572dccc0f985be4d02193950015b7ae491024f2741ac",
+      "raw_sha": "508cae3454b50530b331c7bb1b022bf44d6d9b406b60054cfc1293fe73a13342",
+      "path": "lra/benchmarks/acl_retrieval_lra/train_labels.npy",
+      "task": "Retrieval"
     },
     "9": {
-      "sha": "2838ccd9c1517775588bfcf57529ab528f0c3569c7250b1d4fbefa301847c8a5",
-      "size": 160128,
-      "task": "Text",
-      "path": "lra/benchmarks/imdb_lra/train_labels.npy"
+      "size": 424629,
+      "sha": "616991c612aeb0e177b132eab56b6f09b0e24f9f2b53abb355ec09bb38be14d9",
+      "raw_sha": "e475b3d8b68075ed299afa68fef87bec7c4b85012412e901441a78267ed564a2",
+      "path": "lra/benchmarks/acl_retrieval_lra/train_offsets0.npy",
+      "task": "Retrieval"
     },
     "10": {
-      "sha": "c821ff2fd0f83427dfbd6574e0e6eacc722bbbc0631483f8993096f6e01bfdc7",
-      "size": 160136,
-      "task": "Text",
-      "path": "lra/benchmarks/imdb_lra/train_offsets0.npy"
+      "size": 1024587456,
+      "sha": "cddcbc0c53de97700bed38a07854257433ccc8663fb3fa6bc6da54d7204e42f4",
+      "raw_sha": "e607120f87729f59120d854622f844f8defd079dec8e00ca3fe2bf995cb98909",
+      "path": "lra/benchmarks/acl_retrieval_lra/train_tokens0.npy",
+      "task": "Retrieval"
     },
     "11": {
-      "sha": "1a9f541d2d115054f49c54e30ea9e60e23002f0ca1569d95f7dcbf70b4879848",
-      "size": 106478840,
-      "task": "Text",
-      "path": "lra/benchmarks/imdb_lra/train_tokens0.npy"
+      "size": 4407,
+      "sha": "477ba507dc6f2bd152cda3b539ff3d9246d761782878ff0d363e8a0233764291",
+      "raw_sha": "19dcac6a5e7489a9f37d55227c119434248e4b8737d7997c47144b4634043cb2",
+      "path": "lra/benchmarks/acl_retrieval_lra/val_labels.npy",
+      "task": "Retrieval"
     },
     "12": {
-      "sha": "88741e60d3f4a47315df15188bd35a8972169ff340a3fdd58bf5879c9d92686a",
-      "size": 40128,
-      "task": "Text",
-      "path": "lra/benchmarks/imdb_lra/val_labels.npy"
+      "size": 52308,
+      "sha": "e387cdb2667c84c08e067c9ca1760b8565f8727169ef15bfd316f9342c7a230c",
+      "raw_sha": "51bad7fd8ead904952e505178b88386a411676ab0bd3e56ede1ea4b3ff564faa",
+      "path": "lra/benchmarks/acl_retrieval_lra/val_offsets0.npy",
+      "task": "Retrieval"
     },
     "13": {
-      "sha": "fa75b1d2a7551dc00585e03e94f2275f8ae376e764507d5525d07ae7f49675b7",
-      "size": 40136,
-      "task": "Text",
-      "path": "lra/benchmarks/imdb_lra/val_offsets0.npy"
+      "size": 125685414,
+      "sha": "f72017c9bd58f454968b2999bbf74fc6ae133f5605641be6c29d27c3efbb0b1b",
+      "raw_sha": "2e55d3ce94346e14efb1a020c9a090a3f0b48eb9837061475902b90020757cfc",
+      "path": "lra/benchmarks/acl_retrieval_lra/val_tokens0.npy",
+      "task": "Retrieval"
     },
     "14": {
-      "sha": "74daef1714ab74474ca952a8651c6bbf019fabad3c7c1e4efc0a8a8f9fa01e3e",
-      "size": 26052708,
-      "task": "Text",
-      "path": "lra/benchmarks/imdb_lra/val_tokens0.npy"
+      "size": 1149870012,
+      "sha": "ec221650fa0e30d47daec6dfc35c52d332892efff6ba89f645f0706ed1cf060d",
+      "raw_sha": "508c2de24f8c28ac1ff4da8fdab1e00ba9a2de7cad7937e239c5b367702507ce",
+      "path": "Sleep-EDF.npz",
+      "task": "Sleep-EDF"
     },
     "15": {
-      "sha": "bc5c371ff0e928b4b9b68bed89b5786eb7c517c34ab06c3824cb0204fa9421cf",
-      "size": 133,
-      "task": "ListOps",
-      "path": "lra/benchmarks/listops/metadata.json"
+      "size": 91,
+      "sha": "1b4c766b8e9c603a4a3ae86e654ebc5c5869b4358720649256aeab0dc950f09e",
+      "raw_sha": "0311c14dbdc8d3834c30841a2396a6298546babcca41071a97416b010909ebf3",
+      "path": "lra/benchmarks/imdb_lra/metadata.json",
+      "task": "Text"
     },
     "16": {
-      "sha": "fdcf3da4c66b42fa3d6a8589bace024116ca15c1fd0bf9fefaa8c3eb927e9cd2",
-      "size": 768128,
-      "task": "ListOps",
-      "path": "lra/benchmarks/listops/train_labels.npy"
+      "size": 10757,
+      "sha": "38b6785af5ee8c2e311fa5117a26693751bd7a70d90e66efcdd70d036b6aa2c0",
+      "raw_sha": "2838ccd9c1517775588bfcf57529ab528f0c3569c7250b1d4fbefa301847c8a5",
+      "path": "lra/benchmarks/imdb_lra/train_labels.npy",
+      "task": "Text"
     },
     "17": {
-      "sha": "fdbdb0d8b94a7262d6454e6a4ee4cb36df22f55fcfc0f10ff63b8b3cf477523b",
-      "size": 768136,
-      "task": "ListOps",
-      "path": "lra/benchmarks/listops/train_offsets0.npy"
+      "size": 53881,
+      "sha": "a5aa1d7bbd5f235da5315f2c67d71aca0153d0f50ae8f904e280185e85c1b063",
+      "raw_sha": "c821ff2fd0f83427dfbd6574e0e6eacc722bbbc0631483f8993096f6e01bfdc7",
+      "path": "lra/benchmarks/imdb_lra/train_offsets0.npy",
+      "task": "Text"
     },
     "18": {
-      "sha": "c8934ca291ca2aaed13400653823cf2b2fdf64b905d7cc4d4da3340e351e6a1c",
-      "size": 332328716,
-      "task": "ListOps",
-      "path": "lra/benchmarks/listops/train_tokens0.npy"
+      "size": 24670610,
+      "sha": "d1304a0a88336f817b22c60169742a77a2d23596fb5d9b64d2404d0cf2b76bec",
+      "raw_sha": "1a9f541d2d115054f49c54e30ea9e60e23002f0ca1569d95f7dcbf70b4879848",
+      "path": "lra/benchmarks/imdb_lra/train_tokens0.npy",
+      "task": "Text"
     },
     "19": {
-      "sha": "633633b8409375ebfaedc40e316edea23abb8d8354304aadb4f2cc5c7f5724b5",
-      "size": 16128,
-      "task": "ListOps",
-      "path": "lra/benchmarks/listops/val_labels.npy"
+      "size": 2823,
+      "sha": "519408a92e29615b4af7a9808754ce216a350a2c3aded378b7cacf1033ac2fbc",
+      "raw_sha": "88741e60d3f4a47315df15188bd35a8972169ff340a3fdd58bf5879c9d92686a",
+      "path": "lra/benchmarks/imdb_lra/val_labels.npy",
+      "task": "Text"
     },
     "20": {
-      "sha": "eb680d944753a0fbd6edb7d2e1aaa91b421b01705808d05cad7cf58a6fee627a",
-      "size": 16136,
-      "task": "ListOps",
-      "path": "lra/benchmarks/listops/val_offsets0.npy"
+      "size": 13539,
+      "sha": "7a799a2681545d008d340d99d486ba47e3bec0af3d8cd2cd8a196e4b15dec757",
+      "raw_sha": "fa75b1d2a7551dc00585e03e94f2275f8ae376e764507d5525d07ae7f49675b7",
+      "path": "lra/benchmarks/imdb_lra/val_offsets0.npy",
+      "task": "Text"
     },
     "21": {
-      "sha": "3e349c86e8e25865c3488a5b92fe681fe4629334366454e328eff02760e321df",
-      "size": 6925476,
-      "task": "ListOps",
-      "path": "lra/benchmarks/listops/val_tokens0.npy"
+      "size": 6027003,
+      "sha": "a52754dfa090b484c155ee810994c8ce69c4a53267db96ef59ab2b574273a3e5",
+      "raw_sha": "74daef1714ab74474ca952a8651c6bbf019fabad3c7c1e4efc0a8a8f9fa01e3e",
+      "path": "lra/benchmarks/imdb_lra/val_tokens0.npy",
+      "task": "Text"
     },
     "22": {
-      "sha": "dcc564f976b3289157b2c6ef80e093e284ec145458712884053947cc04a5f845",
-      "size": 286,
-      "task": "PathFinder",
-      "path": "lra/benchmarks/pathfinder_lra/metadata.json"
+      "size": 70,
+      "sha": "c9103e4e74d6b2886d050b799de115ce99e3023fd2ed0c80b7938dfbe2f26ac3",
+      "raw_sha": "bc5c371ff0e928b4b9b68bed89b5786eb7c517c34ab06c3824cb0204fa9421cf",
+      "path": "lra/benchmarks/listops/metadata.json",
+      "task": "ListOps"
     },
     "23": {
-      "sha": "e9259f1a505564c53e6aa31c639a4b5a377138e3f247c0d3ae4a74ee3ede99be",
-      "size": 320128,
-      "task": "PathFinder",
-      "path": "lra/benchmarks/pathfinder_lra/train_labels.npy"
+      "size": 95674,
+      "sha": "bb5c495b52253ed5d994e96899db1b5e91182078c2bd7ae4e070a17a7d3bfabc",
+      "raw_sha": "fdcf3da4c66b42fa3d6a8589bace024116ca15c1fd0bf9fefaa8c3eb927e9cd2",
+      "path": "lra/benchmarks/listops/train_labels.npy",
+      "task": "ListOps"
     },
     "24": {
-      "sha": "050b062519edd8ad9bc72c399dfc8b3f8218e8556a8f1775cb236f2e7576dd61",
-      "size": 327680128,
-      "task": "PathFinder",
-      "path": "lra/benchmarks/pathfinder_lra/train_tokens.npy"
+      "size": 256332,
+      "sha": "361029eb9b5faf7b2a2e7f525a43d989ca6357ba3b3e45cc5151b60767fdf78c",
+      "raw_sha": "fdbdb0d8b94a7262d6454e6a4ee4cb36df22f55fcfc0f10ff63b8b3cf477523b",
+      "path": "lra/benchmarks/listops/train_offsets0.npy",
+      "task": "ListOps"
     },
     "25": {
-      "sha": "4d45efcc10f4ee89e401dfaa194901782113e3577f6ab43db3f01e85bc73a050",
-      "size": 40128,
-      "task": "PathFinder",
-      "path": "lra/benchmarks/pathfinder_lra/val_labels.npy"
+      "size": 69261585,
+      "sha": "c9bd063c51126fad02f3edb79edb5359a294186e7af35652e79e70ce9707ea9e",
+      "raw_sha": "c8934ca291ca2aaed13400653823cf2b2fdf64b905d7cc4d4da3340e351e6a1c",
+      "path": "lra/benchmarks/listops/train_tokens0.npy",
+      "task": "ListOps"
     },
     "26": {
-      "sha": "7b7eba52f00c968c9c4b574100549c1e713fabd1fd40502e1df2b2170043b435",
-      "size": 40960128,
-      "task": "PathFinder",
-      "path": "lra/benchmarks/pathfinder_lra/val_tokens.npy"
+      "size": 2139,
+      "sha": "4bf7164c49bca8dac9629bb349dbac47a6183d1c29a9df6270a0dadd79682f8d",
+      "raw_sha": "633633b8409375ebfaedc40e316edea23abb8d8354304aadb4f2cc5c7f5724b5",
+      "path": "lra/benchmarks/listops/val_labels.npy",
+      "task": "ListOps"
+    },
+    "27": {
+      "size": 5452,
+      "sha": "812b1b85458c8cc53d3ae8f9a7c3be9fca2cbdbcfe19393aa377c16ae2057d1c",
+      "raw_sha": "eb680d944753a0fbd6edb7d2e1aaa91b421b01705808d05cad7cf58a6fee627a",
+      "path": "lra/benchmarks/listops/val_offsets0.npy",
+      "task": "ListOps"
+    },
+    "28": {
+      "size": 1443667,
+      "sha": "e06f5713e241fd0c16bac41d77c861f87f211368d2d71e27bed651c9b207c3d9",
+      "raw_sha": "3e349c86e8e25865c3488a5b92fe681fe4629334366454e328eff02760e321df",
+      "path": "lra/benchmarks/listops/val_tokens0.npy",
+      "task": "ListOps"
+    },
+    "29": {
+      "size": 54757781,
+      "sha": "233cbae9a2bd97020a1075944d056273176a38de7e61a4e7f44f3bcdff96ea1c",
+      "raw_sha": "df9866aa9e1d5b6f21a4b08ae0940775fce04bfdad433a1e1bf7be1727955449",
+      "path": "tser/PPGDalia_eq/PPGDalia_eq_TRAIN.ts",
+      "task": "PPGDalia_eq"
+    },
+    "30": {
+      "size": 23881402,
+      "sha": "4f71c7a25d995464b2fc35f94bb4aebc59b052e699ae1352aa382a3068ca5db7",
+      "raw_sha": "0cd5f1abb10b9b424e4077b0d6d9691710ca5fa27781e407fe427246f4d16175",
+      "path": "tser/DailyTemperatureLatitude/DailyTemperatureLatitude_TRAIN.ts",
+      "task": "DailyTemperatureLatitude"
+    },
+    "31": {
+      "size": 31765772,
+      "sha": "7fda9aa0296547744e10b878b77d77218ba24f2b4d4e3142d1dbb97b8c4eb2a2",
+      "raw_sha": "c5f9ba2c2fc80a6890eecb90d6a7638ea393d00760018bfc5fa60bb51e1f0a3f",
+      "path": "tser/VentilatorPressure/VentilatorPressure_TRAIN.ts",
+      "task": "VentilatorPressure"
+    },
+    "32": {
+      "size": 40890472,
+      "sha": "0cd3b553333251b097281a632d656194c4a2fce92bd04b6521a48fe317ae2647",
+      "raw_sha": "2657eaa960e24923469f2b5c26f1a2e09e6450622bb4d0ea71a5fc4c1d3f534b",
+      "path": "PhysioNet2019.npz",
+      "task": "PhysioNet2019"
+    },
+    "33": {
+      "size": 41418104,
+      "sha": "416d41d447159e9bbe127ca05d0f028011d6f90b86b39f1b5834c24013173f26",
+      "raw_sha": "0cfe5d5d8fc4aa5f21262e0eb5a60cd997cb1c53314ffa07b59221158426e13c",
+      "path": "bakeoff2024_new30/KeplerLightCurves/KeplerLightCurves_TRAIN.ts",
+      "task": "KeplerLightCurves"
     }
   }
 }

@@ -4,14 +4,14 @@ import concurrent.futures
 import json
 import os
 from pathlib import Path
-import re
+import hashlib
 import shutil
 import subprocess
 import sys
 import tempfile
 import time
-import zipfile
-from link import Link, sha
+import zlib
+from link import Link
 
 OUT = Path("/app/output/results/overnight_v1")
 PLAN = json.loads(Path("manifest.json").read_text())
@@ -34,7 +34,7 @@ def child(index, root):
 
     gpu()
     torch.cuda.set_per_process_memory_fraction(
-        25 * 2**30 / torch.cuda.get_device_properties(0).total_memory
+        21 * 2**30 / torch.cuda.get_device_properties(0).total_memory
     )
     job = JOBS[index]
     path = result_path(OUT, job)
@@ -79,24 +79,24 @@ def stage(task, root, link):
         file = root / f["path"]
         assert file.resolve().is_relative_to(root) and "test" not in f["path"].lower()
         file.parent.mkdir(exist_ok=True, parents=True)
+        wire = hashlib.sha256()
+        decoder = zlib.decompressobj()
         with file.open("xb") as stream:
             for pos in range(0, f["size"], 8 * 2**20):
                 if STOP.exists():
                     return 0
                 data = link.request(f"data/{k}/{pos}")
                 assert len(data) == min(8 * 2**20, f["size"] - pos)
-                stream.write(data)
-        assert sha(file.read_bytes()) == f["sha"]
+                wire.update(data)
+                while data:
+                    stream.write(decoder.decompress(data, 8 * 2**20))
+                    data = decoder.unconsumed_tail
+            stream.write(decoder.flush())
+        assert decoder.eof and not decoder.unused_data
+        assert wire.hexdigest() == f["sha"]
+        with file.open("rb") as stream:
+            assert hashlib.file_digest(stream, "sha256").hexdigest() == f["raw_sha"]
         total += f["size"]
-        if file.name == "physio.zip":
-            with zipfile.ZipFile(file) as z:
-                assert len(z.namelist()) == 4001 and len(set(z.namelist())) == 4001
-                for name in z.namelist():
-                    assert re.fullmatch(
-                        r"extra_tsc/PhysioNet2012/(Outcomes-a|set-a/[0-9]+)\.txt", name
-                    )
-                    z.extract(name, root)
-            file.unlink()
     assert total > 0
     return total
 
@@ -125,7 +125,8 @@ def supervise(root, link, pool):
     bad = []
     ready = set()
     last = 0
-    assert shutil.disk_usage(root).free > 5 * 2**30
+    assert shutil.disk_usage(root).free > 16 * 2**30
+    tasks.sort(key=lambda t: {"Image": 0, "PhysioNet2019": 1}.get(t, 2))
     downloads = {t: pool.submit(stage, t, root, link) for t in tasks}
     try:
         while True:
@@ -167,7 +168,9 @@ def supervise(root, link, pool):
             if not active and (not pending or STOP.exists()):
                 break
             for i in list(pending):
-                if STOP.exists() or elapsed >= 34000 or len(active) >= 5:
+                if STOP.exists() or elapsed >= 34000 or len(active) >= 6:
+                    break
+                if i == 0 and JOBS[i]["task"] not in ready:
                     break
                 if JOBS[i]["task"] not in ready:
                     continue

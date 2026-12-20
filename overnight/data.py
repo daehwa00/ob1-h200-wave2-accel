@@ -755,6 +755,14 @@ def sleep_edf(root):
 
 def load(root, suite, name):
     root = Path(root)
+    # Only arrays from the original development split leave the source host.
+    if suite == "clinical_bio8" and name in ("PhysioNet2019", "Sleep-EDF"):
+        with np.load(root / (name + ".npz"), allow_pickle=False) as archive:
+            arrays = dict(archive)
+        arrays["cut"] = int(arrays["cut"])
+        if name == "PhysioNet2019":
+            return Dataset(**arrays, kind="binary", missing=True)
+        return Dataset(**arrays)
     if suite == "lra6":
         return lra(root, name)
     if suite == "clinical_bio8":
