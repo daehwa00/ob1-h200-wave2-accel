@@ -1,0 +1,238 @@
+"""Run pinned, development-only Wave 2 jobs with isolated CUDA processes."""
+
+import concurrent.futures
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import zipfile
+from link import Link, sha
+
+OUT = Path("/app/output/results/overnight_v1")
+PLAN = json.loads(Path("manifest.json").read_text())
+JOBS = PLAN["jobs"]
+START = int(os.environ["START"])
+assert int(os.environ["LIMIT"]) == 36000
+STOP = OUT / "STOP"
+
+
+def stem(j):
+    return "/".join(j[k] for k in ("suite", "task", "model"))
+
+
+def child(index, root):
+    from pre import gpu
+    import torch
+    from torch.optim.optimizer import register_optimizer_step_post_hook
+    from overnight.hpo import execute, atomic
+    from overnight.worker_daemon import result_path
+
+    gpu()
+    torch.cuda.set_per_process_memory_fraction(
+        25 * 2**30 / torch.cuda.get_device_properties(0).total_memory
+    )
+    job = JOBS[index]
+    path = result_path(OUT, job)
+    heartbeat = OUT / f"progress-{index}.json"
+    steps = 0
+    last = 0
+
+    def progress(*args):
+        nonlocal steps, last
+        steps += 1
+        now = time.time()
+        if now - last >= 5:
+            stats = torch.cuda.memory_stats()
+            atomic(
+                heartbeat,
+                dict(
+                    step=steps,
+                    at=round(now, 2),
+                    oom=stats["num_ooms"],
+                    reserved_mib=torch.cuda.memory_reserved() // 2**20,
+                ),
+            )
+            last = now
+            if STOP.exists() or now - START >= 34800:
+                raise SystemExit(75)
+
+    register_optimizer_step_post_hook(progress)
+    report = execute(
+        job, root, path, compile_scan=job["model"] in ("TCN", "CNN1D", "iTransformer")
+    )
+    assert report["test_access"] is False and report["status"] == "done", report.get(
+        "reason"
+    )
+    assert [r["seed"] for r in report["refits"]] == [23, 31, 43]
+
+
+def stage(task, root, link):
+    total = 0
+    for k, f in PLAN["inputs"].items():
+        if f["task"] != task:
+            continue
+        file = root / f["path"]
+        assert file.resolve().is_relative_to(root) and "test" not in f["path"].lower()
+        file.parent.mkdir(exist_ok=True, parents=True)
+        with file.open("xb") as stream:
+            for pos in range(0, f["size"], 8 * 2**20):
+                if STOP.exists():
+                    return 0
+                data = link.request(f"data/{k}/{pos}")
+                assert len(data) == min(8 * 2**20, f["size"] - pos)
+                stream.write(data)
+        assert sha(file.read_bytes()) == f["sha"]
+        total += f["size"]
+        if file.name == "physio.zip":
+            with zipfile.ZipFile(file) as z:
+                assert len(z.namelist()) == 4001 and len(set(z.namelist())) == 4001
+                for name in z.namelist():
+                    assert re.fullmatch(
+                        r"extra_tsc/PhysioNet2012/(Outcomes-a|set-a/[0-9]+)\.txt", name
+                    )
+                    z.extract(name, root)
+            file.unlink()
+    assert total > 0
+    return total
+
+
+def stats():
+    line = subprocess.check_output(
+        [
+            "nvidia-smi",
+            "--query-gpu=utilization.gpu,memory.used,memory.free",
+            "--format=csv,noheader,nounits",
+        ],
+        text=True,
+        timeout=8,
+    ).strip()
+    util, used, free = map(int, line.split(","))
+    return dict(util=util, used_mib=used, free_mib=free)
+
+
+def supervise(root, link, pool):
+    assert len(set(map(stem, JOBS))) == len(JOBS)
+    tasks = list(dict.fromkeys(j["task"] for j in JOBS))
+    pending = list(range(len(JOBS)))
+    active = {}
+    sent = set()
+    done = []
+    bad = []
+    ready = set()
+    last = 0
+    assert shutil.disk_usage(root).free > 5 * 2**30
+    downloads = {t: pool.submit(stage, t, root, link) for t in tasks}
+    try:
+        while True:
+            elapsed = time.time() - START
+            if elapsed >= 34800:
+                STOP.touch()
+            for task, future in downloads.items():
+                if task not in ready and future.done():
+                    n = future.result()
+                    if n:
+                        ready.add(task)
+                        if link.event(phase="verified", task=task, bytes=n):
+                            STOP.touch()
+            for i, proc in list(active.items()):
+                ret = proc.poll()
+                key = stem(JOBS[i])
+                for suffix in (".23.pt", ".31.pt", ".43.pt", ".json"):
+                    name = key + suffix
+                    file = OUT / name
+                    if name in sent or not file.exists():
+                        continue
+                    if suffix == ".json":
+                        if not all(key + f".{s}.pt" in sent for s in (23, 31, 43)):
+                            continue
+                        if json.loads(file.read_bytes())["status"] != "done":
+                            continue
+                    digest = link.put(file, name)
+                    sent.add(name)
+                    if link.event(phase="returned", file=name, sha=digest):
+                        STOP.touch()
+                if ret is not None:
+                    if ret == 0 and key + ".json" in sent:
+                        done.append(i)
+                    else:
+                        bad.append(i)
+                        if link.event(phase="exit", index=i, code=ret):
+                            STOP.touch()
+                    del active[i]
+            if not active and (not pending or STOP.exists()):
+                break
+            for i in list(pending):
+                if STOP.exists() or elapsed >= 34000 or len(active) >= 5:
+                    break
+                if JOBS[i]["task"] not in ready:
+                    continue
+                if stats()["free_mib"] < 28000:
+                    break
+                with (OUT / f"job-{i}.log").open("xb") as log:
+                    active[i] = subprocess.Popen(
+                        [sys.executable, "-Bu", __file__, str(i), str(root)],
+                        stdout=log,
+                        stderr=subprocess.STDOUT,
+                    )
+                pending.remove(i)
+            if time.monotonic() - last >= (8 if elapsed < 500 else 30):
+                progress = {}
+                for i in active:
+                    file = OUT / f"progress-{i}.json"
+                    progress[i] = json.loads(file.read_bytes()) if file.exists() else {}
+                logs = [p.read_text(errors="replace") for p in OUT.glob("job-*.log")]
+                if link.event(
+                    phase="heartbeat",
+                    elapsed=round(elapsed),
+                    progress=progress,
+                    done=done,
+                    failed=bad,
+                    pending=len(pending),
+                    tracebacks=sum(b.count("Traceback") for b in logs),
+                    oom_errors=sum(b.lower().count("out of memory") for b in logs),
+                    **stats(),
+                ):
+                    STOP.touch()
+                last = time.monotonic()
+            time.sleep(1)
+        summary = dict(
+            phase="stopped" if STOP.exists() else "complete",
+            done=done,
+            failed=bad,
+            pending=pending,
+            returned=len(sent),
+            test_access=False,
+        )
+        (OUT / "summary.json").write_text(json.dumps(summary))
+        link.event(**summary)
+        return int(bool(bad or pending))
+    finally:
+        if active or STOP.exists():
+            STOP.touch()
+        for p in active.values():
+            try:
+                p.wait(timeout=15)
+            except subprocess.TimeoutExpired:
+                p.terminate()
+                p.wait(timeout=20)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) == 3:
+        child(int(sys.argv[1]), Path(sys.argv[2]))
+    else:
+        OUT.mkdir(exist_ok=True, parents=True)
+        link = Link("main")
+        assert not link.event(
+            phase="start", test_access=False, jobs=len(JOBS), **stats()
+        )
+        with (
+            tempfile.TemporaryDirectory(prefix="ob1-wave2-") as d,
+            concurrent.futures.ThreadPoolExecutor(3) as pool,
+        ):
+            sys.exit(supervise(Path(d), link, pool))

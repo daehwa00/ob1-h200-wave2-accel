@@ -1,0 +1,330 @@
+{
+  "jobs": [
+    {
+      "wave": "W2",
+      "suite": "clinical_bio8",
+      "task": "PhysioNet2012",
+      "model": "TCN",
+      "heavy": true,
+      "core": false,
+      "cluster": "hangang"
+    },
+    {
+      "wave": "W2",
+      "suite": "clinical_bio8",
+      "task": "PhysioNet2012",
+      "model": "CNN1D",
+      "heavy": true,
+      "core": false,
+      "cluster": "hangang"
+    },
+    {
+      "wave": "W2",
+      "suite": "clinical_bio8",
+      "task": "PhysioNet2012",
+      "model": "LRU",
+      "heavy": true,
+      "core": false,
+      "cluster": "hangang"
+    },
+    {
+      "wave": "W2",
+      "suite": "clinical_bio8",
+      "task": "PhysioNet2012",
+      "model": "iTransformer",
+      "heavy": true,
+      "core": false,
+      "cluster": "hangang"
+    },
+    {
+      "wave": "W2",
+      "suite": "clinical_bio8",
+      "task": "PhysioNet2012",
+      "model": "LSTM",
+      "heavy": true,
+      "core": false,
+      "cluster": "hangang"
+    },
+    {
+      "wave": "W2",
+      "suite": "lra6",
+      "task": "Text",
+      "model": "CNN1D",
+      "heavy": true,
+      "core": false,
+      "cluster": "hangang"
+    },
+    {
+      "wave": "W2",
+      "suite": "lra6",
+      "task": "Text",
+      "model": "TCN",
+      "heavy": true,
+      "core": false,
+      "cluster": "hangang"
+    },
+    {
+      "wave": "W2",
+      "suite": "lra6",
+      "task": "Text",
+      "model": "LRU",
+      "heavy": true,
+      "core": false,
+      "cluster": "hangang"
+    },
+    {
+      "wave": "W2",
+      "suite": "lra6",
+      "task": "Image",
+      "model": "CNN1D",
+      "heavy": true,
+      "core": false,
+      "cluster": "hangang"
+    },
+    {
+      "wave": "W2",
+      "suite": "lra6",
+      "task": "Image",
+      "model": "TCN",
+      "heavy": true,
+      "core": false,
+      "cluster": "hangang"
+    },
+    {
+      "wave": "W2",
+      "suite": "lra6",
+      "task": "Image",
+      "model": "LRU",
+      "heavy": true,
+      "core": false,
+      "cluster": "hangang"
+    },
+    {
+      "wave": "W2",
+      "suite": "lra6",
+      "task": "ListOps",
+      "model": "CNN1D",
+      "heavy": true,
+      "core": false,
+      "cluster": "hangang"
+    },
+    {
+      "wave": "W2",
+      "suite": "lra6",
+      "task": "ListOps",
+      "model": "TCN",
+      "heavy": true,
+      "core": false,
+      "cluster": "hangang"
+    },
+    {
+      "wave": "W2",
+      "suite": "lra6",
+      "task": "ListOps",
+      "model": "LRU",
+      "heavy": true,
+      "core": false,
+      "cluster": "hangang"
+    },
+    {
+      "wave": "W2",
+      "suite": "lra6",
+      "task": "PathFinder",
+      "model": "CNN1D",
+      "heavy": true,
+      "core": false,
+      "cluster": "hangang"
+    },
+    {
+      "wave": "W2",
+      "suite": "lra6",
+      "task": "PathFinder",
+      "model": "TCN",
+      "heavy": true,
+      "core": false,
+      "cluster": "hangang"
+    },
+    {
+      "wave": "W2",
+      "suite": "lra6",
+      "task": "PathFinder",
+      "model": "LRU",
+      "heavy": true,
+      "core": false,
+      "cluster": "hangang"
+    },
+    {
+      "wave": "W2",
+      "suite": "lra6",
+      "task": "Image",
+      "model": "LSTM",
+      "heavy": true,
+      "core": false,
+      "cluster": "hangang"
+    }
+  ],
+  "inputs": {
+    "0": {
+      "size": 28297673,
+      "sha": "dbd2140ffc2ce7c6095300242f58640cb5b517777bbb82d96d8830545d1a8ed8",
+      "task": "PhysioNet2012",
+      "path": "physio.zip"
+    },
+    "1": {
+      "sha": "e563f6cb76cd7ae6f29bdc30e62d3f634998d3f11e02ab8a9d4904c75a0fd347",
+      "size": 382,
+      "task": "Image",
+      "path": "lra/benchmarks/cifar10_sequential_lra/metadata.json"
+    },
+    "2": {
+      "sha": "ac30ddbd0617634fb4a6ec887b16779d080a7e771d48e8c4dfb671c3e5a4e555",
+      "size": 360128,
+      "task": "Image",
+      "path": "lra/benchmarks/cifar10_sequential_lra/train_labels.npy"
+    },
+    "3": {
+      "sha": "050306874348c483137314008661d3548ffa87692bc599a7bc5cbc73b27667b8",
+      "size": 360136,
+      "task": "Image",
+      "path": "lra/benchmarks/cifar10_sequential_lra/train_offsets0.npy"
+    },
+    "4": {
+      "sha": "2d94ed95e684f639747e58054b4358810e51b65d68a6a3d4d437f815f381f105",
+      "size": 184320128,
+      "task": "Image",
+      "path": "lra/benchmarks/cifar10_sequential_lra/train_tokens0.npy"
+    },
+    "5": {
+      "sha": "019442ed20437687a584935f3a04cedd2d291796788ab081af5a9f90fbd409c6",
+      "size": 40128,
+      "task": "Image",
+      "path": "lra/benchmarks/cifar10_sequential_lra/val_labels.npy"
+    },
+    "6": {
+      "sha": "855a3cef74ac885a4e9890f6fa5f7990269df7c835abca6c050ee438389f0a63",
+      "size": 40136,
+      "task": "Image",
+      "path": "lra/benchmarks/cifar10_sequential_lra/val_offsets0.npy"
+    },
+    "7": {
+      "sha": "f1d4c2923a0c747970e5a72d7924fccaa15938768b20a1043ef1e8f69239324f",
+      "size": 20480128,
+      "task": "Image",
+      "path": "lra/benchmarks/cifar10_sequential_lra/val_tokens0.npy"
+    },
+    "8": {
+      "sha": "0311c14dbdc8d3834c30841a2396a6298546babcca41071a97416b010909ebf3",
+      "size": 173,
+      "task": "Text",
+      "path": "lra/benchmarks/imdb_lra/metadata.json"
+    },
+    "9": {
+      "sha": "2838ccd9c1517775588bfcf57529ab528f0c3569c7250b1d4fbefa301847c8a5",
+      "size": 160128,
+      "task": "Text",
+      "path": "lra/benchmarks/imdb_lra/train_labels.npy"
+    },
+    "10": {
+      "sha": "c821ff2fd0f83427dfbd6574e0e6eacc722bbbc0631483f8993096f6e01bfdc7",
+      "size": 160136,
+      "task": "Text",
+      "path": "lra/benchmarks/imdb_lra/train_offsets0.npy"
+    },
+    "11": {
+      "sha": "1a9f541d2d115054f49c54e30ea9e60e23002f0ca1569d95f7dcbf70b4879848",
+      "size": 106478840,
+      "task": "Text",
+      "path": "lra/benchmarks/imdb_lra/train_tokens0.npy"
+    },
+    "12": {
+      "sha": "88741e60d3f4a47315df15188bd35a8972169ff340a3fdd58bf5879c9d92686a",
+      "size": 40128,
+      "task": "Text",
+      "path": "lra/benchmarks/imdb_lra/val_labels.npy"
+    },
+    "13": {
+      "sha": "fa75b1d2a7551dc00585e03e94f2275f8ae376e764507d5525d07ae7f49675b7",
+      "size": 40136,
+      "task": "Text",
+      "path": "lra/benchmarks/imdb_lra/val_offsets0.npy"
+    },
+    "14": {
+      "sha": "74daef1714ab74474ca952a8651c6bbf019fabad3c7c1e4efc0a8a8f9fa01e3e",
+      "size": 26052708,
+      "task": "Text",
+      "path": "lra/benchmarks/imdb_lra/val_tokens0.npy"
+    },
+    "15": {
+      "sha": "bc5c371ff0e928b4b9b68bed89b5786eb7c517c34ab06c3824cb0204fa9421cf",
+      "size": 133,
+      "task": "ListOps",
+      "path": "lra/benchmarks/listops/metadata.json"
+    },
+    "16": {
+      "sha": "fdcf3da4c66b42fa3d6a8589bace024116ca15c1fd0bf9fefaa8c3eb927e9cd2",
+      "size": 768128,
+      "task": "ListOps",
+      "path": "lra/benchmarks/listops/train_labels.npy"
+    },
+    "17": {
+      "sha": "fdbdb0d8b94a7262d6454e6a4ee4cb36df22f55fcfc0f10ff63b8b3cf477523b",
+      "size": 768136,
+      "task": "ListOps",
+      "path": "lra/benchmarks/listops/train_offsets0.npy"
+    },
+    "18": {
+      "sha": "c8934ca291ca2aaed13400653823cf2b2fdf64b905d7cc4d4da3340e351e6a1c",
+      "size": 332328716,
+      "task": "ListOps",
+      "path": "lra/benchmarks/listops/train_tokens0.npy"
+    },
+    "19": {
+      "sha": "633633b8409375ebfaedc40e316edea23abb8d8354304aadb4f2cc5c7f5724b5",
+      "size": 16128,
+      "task": "ListOps",
+      "path": "lra/benchmarks/listops/val_labels.npy"
+    },
+    "20": {
+      "sha": "eb680d944753a0fbd6edb7d2e1aaa91b421b01705808d05cad7cf58a6fee627a",
+      "size": 16136,
+      "task": "ListOps",
+      "path": "lra/benchmarks/listops/val_offsets0.npy"
+    },
+    "21": {
+      "sha": "3e349c86e8e25865c3488a5b92fe681fe4629334366454e328eff02760e321df",
+      "size": 6925476,
+      "task": "ListOps",
+      "path": "lra/benchmarks/listops/val_tokens0.npy"
+    },
+    "22": {
+      "sha": "dcc564f976b3289157b2c6ef80e093e284ec145458712884053947cc04a5f845",
+      "size": 286,
+      "task": "PathFinder",
+      "path": "lra/benchmarks/pathfinder_lra/metadata.json"
+    },
+    "23": {
+      "sha": "e9259f1a505564c53e6aa31c639a4b5a377138e3f247c0d3ae4a74ee3ede99be",
+      "size": 320128,
+      "task": "PathFinder",
+      "path": "lra/benchmarks/pathfinder_lra/train_labels.npy"
+    },
+    "24": {
+      "sha": "050b062519edd8ad9bc72c399dfc8b3f8218e8556a8f1775cb236f2e7576dd61",
+      "size": 327680128,
+      "task": "PathFinder",
+      "path": "lra/benchmarks/pathfinder_lra/train_tokens.npy"
+    },
+    "25": {
+      "sha": "4d45efcc10f4ee89e401dfaa194901782113e3577f6ab43db3f01e85bc73a050",
+      "size": 40128,
+      "task": "PathFinder",
+      "path": "lra/benchmarks/pathfinder_lra/val_labels.npy"
+    },
+    "26": {
+      "sha": "7b7eba52f00c968c9c4b574100549c1e713fabd1fd40502e1df2b2170043b435",
+      "size": 40960128,
+      "task": "PathFinder",
+      "path": "lra/benchmarks/pathfinder_lra/val_tokens.npy"
+    }
+  }
+}
