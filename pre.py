@@ -9,10 +9,38 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import torch
-
 from link import Link, sha
 from overnight.smoke_test import CASES, run
 from overnight.wave2 import LRU
+
+
+def resume_probe(link, out, job, device="cuda"):
+    import numpy as np
+    from overnight import hpo
+    from overnight.data import Dataset, Prepared
+    from resume import Journal
+
+    d = Dataset(
+        np.random.default_rng(7).normal(size=(192, 16, 1)).astype("f"),
+        np.arange(192) % 2,
+    )
+    split = Prepared(d, 7, torch.device(device))
+    cfg = hpo.wave2_candidates(job["model"], d, True, [])[0]
+    plan = {"inputs": {}}
+    first = Journal(link, out / "first.json", plan, job, lambda: True)
+    try:
+        first(job, split, cfg, 7, 2, 2, True, compile_scan=False)
+    except SystemExit as e:
+        assert e.code == 75
+    else:
+        raise AssertionError("checkpoint STOP ignored")
+    second = Journal(link, out / "second.json", plan, job, lambda: False)
+    assert second.state["current"]["partial"]["offset"] == 64
+    result, _ = second(job, split, cfg, 7, 2, 2, True, compile_scan=False)
+    assert result["epoch"] == 2 and result["batch"] == 64
+    third = Journal(link, out / "third.json", plan, job, lambda: False)
+    assert third(job, split, cfg, 7, 2, 2, True, compile_scan=False)[0] == result
+    assert len(third.state["completed"]) == 1
 
 
 def gpu():
@@ -32,14 +60,14 @@ def gpu():
     assert torch.version.cuda.split(".")[0] == "13"
     p = torch.cuda.get_device_properties(0)
     assert "H200" in p.name and p.total_memory > 130 * 2**30
-    return dict(
-        device=p.name,
-        mib=p.total_memory // 2**20,
-        torch=str(torch.__version__),
-        cuda=torch.version.cuda,
-        tf32=False,
-        test_access=False,
-    )
+    return {
+        "device": p.name,
+        "mib": p.total_memory // 2**20,
+        "torch": str(torch.__version__),
+        "cuda": torch.version.cuda,
+        "tf32": False,
+        "test_access": False,
+    }
 
 
 def smoke(d):
@@ -103,22 +131,22 @@ def synthetic(index, out, main, device="cuda"):
         loss.backward()
         opt.step()
         path = out / (key + f".{seed}.pt")
-        atomic(path, dict(seed=seed, weights=model.state_dict()), True)
+        atomic(path, {"seed": seed, "weights": model.state_dict()}, True)
         model.load_state_dict(torch.load(path, weights_only=True)["weights"])
     if device == "cuda":
         torch.cuda.synchronize()
         assert not torch.cuda.memory_stats()["num_ooms"]
     atomic(
         out / (key + ".json"),
-        dict(
-            job=job,
-            status="done",
-            test_access=False,
-            refits=[dict(seed=s) for s in seeds],
-            peak_mib=torch.cuda.max_memory_reserved() // 2**20
+        {
+            "job": job,
+            "status": "done",
+            "test_access": False,
+            "refits": [{"seed": s} for s in seeds],
+            "peak_mib": torch.cuda.max_memory_reserved() // 2**20
             if device == "cuda"
             else 0,
-        ),
+        },
     )
     for _ in range(300):
         if (out / f"release-{index // main.MAX_WORKERS}").exists():
@@ -128,7 +156,7 @@ def synthetic(index, out, main, device="cuda"):
 
 
 def cohort(out, main, start):
-    indices = range(start, start + main.MAX_WORKERS)
+    indices = range(start, min(len(main.JOBS), start + main.MAX_WORKERS))
     workers = []
     try:
         assert not main.admit(0, main.MIN_FREE_MIB - 1)
@@ -150,7 +178,7 @@ def cohort(out, main, start):
     finally:
         (out / f"release-{start // main.MAX_WORKERS}").touch()
         codes = [p.wait(timeout=60) for p in workers]
-    assert codes == [0] * main.MAX_WORKERS
+    assert codes == [0] * len(indices)
     return snapshot
 
 
@@ -216,6 +244,10 @@ if __name__ == "__main__":
     assert __import__("shutil").disk_usage("/tmp").free > 16 * 2**30
     times, layer, err = smoke(torch.device("cuda"))
     snapshot = certify(out, main, link)
+    from resume import transfer_test
+
+    transfer_test(link, out, main.JOBS[0])
+    resume_probe(link, out, main.JOBS[3])
     assert link.request("stop_probe") == b"stop"
     assert not link.event(
         phase="preflight_pass",
@@ -226,6 +258,8 @@ if __name__ == "__main__":
         seeds=main.SEEDS,
         early_rejections=6,
         stop_probe=True,
+        resume_roundtrip=True,
+        resumed_lstm=True,
         smoke_ms=times,
         fft_error=err,
         MB_s=len(data) / 1e6 / seconds,

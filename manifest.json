@@ -3,6 +3,54 @@
     {
       "job": {
         "wave": "W2",
+        "suite": "clinical_bio8",
+        "task": "Sleep-EDF",
+        "model": "CNN1D",
+        "heavy": true,
+        "core": false,
+        "cluster": "hangang"
+      },
+      "seeds": [
+        23,
+        31,
+        43
+      ]
+    },
+    {
+      "job": {
+        "wave": "W2",
+        "suite": "clinical_bio8",
+        "task": "Sleep-EDF",
+        "model": "TCN",
+        "heavy": true,
+        "core": false,
+        "cluster": "hangang"
+      },
+      "seeds": [
+        23,
+        31,
+        43
+      ]
+    },
+    {
+      "job": {
+        "wave": "W2",
+        "suite": "clinical_bio8",
+        "task": "Sleep-EDF",
+        "model": "LRU",
+        "heavy": true,
+        "core": false,
+        "cluster": "hangang"
+      },
+      "seeds": [
+        23,
+        31,
+        43
+      ]
+    },
+    {
+      "job": {
+        "wave": "W2",
         "suite": "lra6",
         "task": "Text",
         "model": "LSTM",
@@ -53,134 +101,6 @@
         "wave": "W2",
         "suite": "lra6",
         "task": "Image",
-        "model": "LSTM",
-        "heavy": true,
-        "core": false,
-        "cluster": "hangang"
-      },
-      "seeds": [
-        23,
-        31,
-        43
-      ]
-    },
-    {
-      "job": {
-        "wave": "W2",
-        "suite": "clinical_bio8",
-        "task": "Sleep-EDF",
-        "model": "CNN1D",
-        "heavy": true,
-        "core": false,
-        "cluster": "hangang"
-      },
-      "seeds": [
-        23,
-        31,
-        43
-      ]
-    },
-    {
-      "job": {
-        "wave": "W2",
-        "suite": "clinical_bio8",
-        "task": "Sleep-EDF",
-        "model": "TCN",
-        "heavy": true,
-        "core": false,
-        "cluster": "hangang"
-      },
-      "seeds": [
-        23,
-        31,
-        43
-      ]
-    },
-    {
-      "job": {
-        "wave": "W2",
-        "suite": "clinical_bio8",
-        "task": "Sleep-EDF",
-        "model": "LRU",
-        "heavy": true,
-        "core": false,
-        "cluster": "hangang"
-      },
-      "seeds": [
-        23,
-        31,
-        43
-      ]
-    },
-    {
-      "job": {
-        "wave": "W2",
-        "suite": "lra6",
-        "task": "Retrieval",
-        "model": "CNN1D",
-        "heavy": true,
-        "core": false,
-        "cluster": "hangang"
-      },
-      "seeds": [
-        23,
-        31,
-        43
-      ]
-    },
-    {
-      "job": {
-        "wave": "W2",
-        "suite": "lra6",
-        "task": "Retrieval",
-        "model": "TCN",
-        "heavy": true,
-        "core": false,
-        "cluster": "hangang"
-      },
-      "seeds": [
-        23,
-        31,
-        43
-      ]
-    },
-    {
-      "job": {
-        "wave": "W2",
-        "suite": "lra6",
-        "task": "Retrieval",
-        "model": "LRU",
-        "heavy": true,
-        "core": false,
-        "cluster": "hangang"
-      },
-      "seeds": [
-        23,
-        31,
-        43
-      ]
-    },
-    {
-      "job": {
-        "wave": "W2",
-        "suite": "clinical_bio8",
-        "task": "Sleep-EDF",
-        "model": "LSTM",
-        "heavy": true,
-        "core": false,
-        "cluster": "hangang"
-      },
-      "seeds": [
-        23,
-        31,
-        43
-      ]
-    },
-    {
-      "job": {
-        "wave": "W2",
-        "suite": "lra6",
-        "task": "Retrieval",
         "model": "LSTM",
         "heavy": true,
         "core": false,
@@ -382,55 +302,6 @@
       "raw_sha": "508c2de24f8c28ac1ff4da8fdab1e00ba9a2de7cad7937e239c5b367702507ce",
       "path": "Sleep-EDF.npz",
       "task": "Sleep-EDF"
-    },
-    "27": {
-      "size": 108,
-      "sha": "d25950dab973429d109b0acbf3bfa6ef7ea9b513c4ce4170c88bb5ada3707a57",
-      "raw_sha": "d5051500ece06c6a0dc1e2280fb53c645780fd2f30d13f37f2e8b95b6710b44b",
-      "path": "lra/benchmarks/acl_retrieval_lra/metadata.json",
-      "task": "Retrieval"
-    },
-    "28": {
-      "size": 31089,
-      "sha": "1dc111916bc640febb81572dccc0f985be4d02193950015b7ae491024f2741ac",
-      "raw_sha": "508cae3454b50530b331c7bb1b022bf44d6d9b406b60054cfc1293fe73a13342",
-      "path": "lra/benchmarks/acl_retrieval_lra/train_labels.npy",
-      "task": "Retrieval"
-    },
-    "29": {
-      "size": 424629,
-      "sha": "616991c612aeb0e177b132eab56b6f09b0e24f9f2b53abb355ec09bb38be14d9",
-      "raw_sha": "e475b3d8b68075ed299afa68fef87bec7c4b85012412e901441a78267ed564a2",
-      "path": "lra/benchmarks/acl_retrieval_lra/train_offsets0.npy",
-      "task": "Retrieval"
-    },
-    "30": {
-      "size": 1024587456,
-      "sha": "cddcbc0c53de97700bed38a07854257433ccc8663fb3fa6bc6da54d7204e42f4",
-      "raw_sha": "e607120f87729f59120d854622f844f8defd079dec8e00ca3fe2bf995cb98909",
-      "path": "lra/benchmarks/acl_retrieval_lra/train_tokens0.npy",
-      "task": "Retrieval"
-    },
-    "31": {
-      "size": 4407,
-      "sha": "477ba507dc6f2bd152cda3b539ff3d9246d761782878ff0d363e8a0233764291",
-      "raw_sha": "19dcac6a5e7489a9f37d55227c119434248e4b8737d7997c47144b4634043cb2",
-      "path": "lra/benchmarks/acl_retrieval_lra/val_labels.npy",
-      "task": "Retrieval"
-    },
-    "32": {
-      "size": 52308,
-      "sha": "e387cdb2667c84c08e067c9ca1760b8565f8727169ef15bfd316f9342c7a230c",
-      "raw_sha": "51bad7fd8ead904952e505178b88386a411676ab0bd3e56ede1ea4b3ff564faa",
-      "path": "lra/benchmarks/acl_retrieval_lra/val_offsets0.npy",
-      "task": "Retrieval"
-    },
-    "33": {
-      "size": 125685414,
-      "sha": "f72017c9bd58f454968b2999bbf74fc6ae133f5605641be6c29d27c3efbb0b1b",
-      "raw_sha": "2e55d3ce94346e14efb1a020c9a090a3f0b48eb9837061475902b90020757cfc",
-      "path": "lra/benchmarks/acl_retrieval_lra/val_tokens0.npy",
-      "task": "Retrieval"
     }
   }
 }

@@ -322,6 +322,7 @@ def run_trial(
     heavy,
     *,
     resume=None,
+    checkpoint=None,
     save=None,
     compile_scan=True,
 ):
@@ -424,6 +425,16 @@ def run_trial(
         )
         best = None
         start = 0
+        partial = checkpoint.partial if checkpoint else None
+        if partial and partial["batch"] != batch:
+            # A smaller batch is an OB1 OOM retry from the trial's beginning.
+            assert batch < partial["batch"]
+            partial = None
+        if partial:
+            model.load_state_dict(partial["model"], strict=True)
+            opt.load_state_dict(cpu_state(partial["opt"]))
+            best = partial["best"]
+            start = partial["epoch"] - 1
         if resume:
             model.load_state_dict(resume["model"])
             # CPU optimizer states can alias their input. Keep the rung reusable
@@ -460,7 +471,15 @@ def run_trial(
             order, plans = batches(order, micro_batch, cap, eff_batch)
             total_loss = torch.zeros((), device=device)
             bad_grad = torch.zeros((), dtype=torch.bool, device=device)
-            for i in range(0, len(order), eff_batch):
+            offset = 0
+            if partial and epoch == partial["epoch"]:
+                offset = partial["offset"]
+                total_loss.copy_(partial["loss"])
+                bad_grad.copy_(partial["bad"])
+                torch.set_rng_state(partial["rng"])
+                if cuda:
+                    torch.cuda.set_rng_state(partial["gpu_rng"], device)
+            for i in range(offset, len(order), eff_batch):
                 ids = order[i : i + eff_batch]
                 opt.zero_grad(set_to_none=True)
                 for group in opt.param_groups:
@@ -489,6 +508,20 @@ def run_trial(
                 opt.step()
                 if hasattr(model, "post_optimizer_step"):
                     model.post_optimizer_step()
+                if checkpoint and checkpoint.due():
+                    checkpoint.snapshot(
+                        model=cpu_state(model.state_dict()),
+                        opt=cpu_state(opt.state_dict()),
+                        best=best,
+                        epoch=epoch,
+                        batch=batch,
+                        offset=i + eff_batch,
+                        loss=cpu_state(total_loss),
+                        bad=cpu_state(bad_grad),
+                        rng=torch.get_rng_state(),
+                        gpu_rng=torch.cuda.get_rng_state(device) if cuda else None,
+                        fallback=getattr(checkpoint, "fallback", None),
+                    )
             if bool(bad_grad | ~torch.isfinite(total_loss)):
                 raise FloatingPointError("nonfinite gradient/loss")
             if final:
@@ -573,7 +606,7 @@ def run_trial(
                 return attempt(64)
             finally:
                 torch.compiler.reset()
-        return retry(attempt)
+        return retry(attempt, checkpoint.initial if checkpoint else 64)
     except Exception as exc:
         # Compilers can reject a legal stride or dynamic last batch on one ISA.
         # Rebuild eagerly from the same seed/rung without dropping a candidate.
@@ -588,12 +621,14 @@ def run_trial(
     compile_scan = compiled = False
     gc.collect()
     torch.cuda.empty_cache()
+    if checkpoint:
+        checkpoint.fallback = reason
     result, state = retry(attempt)
     result["compile_fallback"] = reason
     return result, state
 
 
-def select(job, data, device, heavy, epochs, log, compile_scan):
+def select(job, data, device, heavy, epochs, log, compile_scan, trial=run_trial):
     small = len(data.y) <= 150
     wave2 = job["model"] in WAVE2_MODELS
     candidates = (
@@ -620,7 +655,7 @@ def select(job, data, device, heavy, epochs, log, compile_scan):
 
     def evaluate(i, seed, limit, split, previous=None):
         try:
-            result, state = run_trial(
+            result, state = trial(
                 job,
                 split,
                 candidates[i],
@@ -788,7 +823,7 @@ def rocket(job, data, device, seeds, log, output):
     return {"alpha": alpha}, [{"seed": s} for s in seeds]
 
 
-def execute(job, root, output, device="cuda", compile_scan=True):
+def execute(job, root, output, device="cuda", compile_scan=True, trial=run_trial):
     start = time.monotonic()
     output = Path(output)
     device = torch.device(device)
@@ -808,12 +843,19 @@ def execute(job, root, output, device="cuda", compile_scan=True):
             cfg, refits = rocket(job, data, device, seeds, report["selection"], output)
         else:
             cfg, length = select(
-                job, data, device, heavy, epochs, report["selection"], compile_scan
+                job,
+                data,
+                device,
+                heavy,
+                epochs,
+                report["selection"],
+                compile_scan,
+                trial,
             )
             split = Prepared(data, None, device)
             refits = []
             for seed in seeds:
-                result, _ = run_trial(
+                result, _ = trial(
                     job,
                     split,
                     cfg,
@@ -830,6 +872,8 @@ def execute(job, root, output, device="cuda", compile_scan=True):
         report.update(status="skipped", reason=str(exc))
     except (FloatingPointError, torch.cuda.OutOfMemoryError) as exc:
         report.update(status="failed", reason=str(exc))
-    report["seconds"] = time.monotonic() - start
+    report["seconds"] = (
+        time.monotonic() - start + getattr(trial, "previous_seconds", 0.0)
+    )
     atomic(output, report)
     return report

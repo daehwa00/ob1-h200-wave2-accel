@@ -18,14 +18,17 @@ OUT = Path("/app/output/results/overnight_v1")
 PLAN = json.loads(Path("manifest.json").read_text())
 JOBS = [entry["job"] for entry in PLAN["entries"]]
 SEEDS = [entry["seeds"] for entry in PLAN["entries"]]
-assert len(JOBS) == 12
+assert [(j["suite"], j["task"], j["model"]) for j in JOBS] == [
+    *(("clinical_bio8", "Sleep-EDF", m) for m in ("CNN1D", "TCN", "LRU")),
+    *(("lra6", t, "LSTM") for t in ("Text", "ListOps", "PathFinder", "Image")),
+]
 for job, seeds in zip(JOBS, SEEDS, strict=True):
     assert job["wave"] == "W2" and job["heavy"]
     assert job["task"] != "Path-X" and seeds == [23, 31, 43]
 
-MAX_WORKERS = 3
-LIMIT_GIB = 18
-MIN_FREE_MIB = 24576
+MAX_WORKERS = 2
+LIMIT_GIB = 48
+MIN_FREE_MIB = 53248
 
 
 def admit(active, free_mib):
@@ -43,11 +46,10 @@ def stem(j):
 
 def child(index, root):
     import torch
-    from torch.optim.optimizer import register_optimizer_step_post_hook
-
     from overnight.hpo import atomic, execute
     from overnight.worker_daemon import result_path
     from pre import gpu
+    from torch.optim.optimizer import register_optimizer_step_post_hook
 
     gpu()
     torch.cuda.set_per_process_memory_fraction(
@@ -67,20 +69,28 @@ def child(index, root):
             stats = torch.cuda.memory_stats()
             atomic(
                 heartbeat,
-                dict(
-                    step=steps,
-                    at=round(now, 2),
-                    oom=stats["num_ooms"],
-                    reserved_mib=torch.cuda.memory_reserved() // 2**20,
-                ),
+                {
+                    "step": steps,
+                    "at": round(now, 2),
+                    "oom": stats["num_ooms"],
+                    "reserved_mib": torch.cuda.memory_reserved() // 2**20,
+                },
             )
             last = now
-            if STOP.exists() or now - START >= 34800:
-                raise SystemExit(75)
 
     register_optimizer_step_post_hook(progress)
+    from resume import Journal
+
+    link = Link("main", sys.stdin.readline().strip())
+    journal = Journal(
+        link, path, PLAN, job, lambda: STOP.exists() or time.time() - START >= 34200
+    )
     report = execute(
-        job, root, path, compile_scan=job["model"] in ("TCN", "CNN1D", "iTransformer")
+        job,
+        root,
+        path,
+        trial=journal,
+        compile_scan=job["model"] in ("TCN", "CNN1D", "iTransformer"),
     )
     assert report["test_access"] is False and report["status"] == "done", report.get(
         "reason"
@@ -132,7 +142,7 @@ def stats():
         timeout=8,
     ).strip()
     util, used, free = map(int, line.split(","))
-    return dict(util=util, used_mib=used, free_mib=free)
+    return {"util": util, "used_mib": used, "free_mib": free}
 
 
 def supervise(root, link, pool):
@@ -143,6 +153,7 @@ def supervise(root, link, pool):
     sent = set()
     done = []
     bad = []
+    paused = []
     ready = set()
     last = 0
     assert shutil.disk_usage(root).free > 16 * 2**30
@@ -150,7 +161,7 @@ def supervise(root, link, pool):
     try:
         while True:
             elapsed = time.time() - START
-            if elapsed >= 34800:
+            if elapsed >= 34200:
                 STOP.touch()
             for task, future in downloads.items():
                 if task not in ready and future.done():
@@ -184,6 +195,9 @@ def supervise(root, link, pool):
                 if ret is not None:
                     if ret == 0 and key + ".json" in sent:
                         done.append(i)
+                    elif ret == 75:
+                        STOP.touch()
+                        paused.append(i)
                     else:
                         bad.append(i)
                         if link.event(phase="exit", index=i, code=ret):
@@ -201,9 +215,12 @@ def supervise(root, link, pool):
                 with (OUT / f"job-{i}.log").open("xb") as log:
                     active[i] = subprocess.Popen(
                         [sys.executable, "-Bu", __file__, str(i), str(root)],
+                        stdin=subprocess.PIPE,
                         stdout=log,
                         stderr=subprocess.STDOUT,
                     )
+                active[i].stdin.write((link.token + "\n").encode())
+                active[i].stdin.close()
                 pending.remove(i)
             if time.monotonic() - last >= (8 if elapsed < 500 else 30):
                 progress = {}
@@ -225,23 +242,24 @@ def supervise(root, link, pool):
                     STOP.touch()
                 last = time.monotonic()
             time.sleep(1)
-        summary = dict(
-            phase="stopped" if STOP.exists() else "complete",
-            done=done,
-            failed=bad,
-            pending=pending,
-            returned=len(sent),
-            test_access=False,
-        )
+        summary = {
+            "phase": "stopped" if STOP.exists() else "complete",
+            "done": done,
+            "failed": bad,
+            "pending": pending + paused,
+            "paused": paused,
+            "returned": len(sent),
+            "test_access": False,
+        }
         (OUT / "summary.json").write_text(json.dumps(summary))
         link.event(**summary)
-        return int(bool(bad or pending))
+        return int(bool(bad or (pending and not STOP.exists())))
     finally:
         if active or STOP.exists():
             STOP.touch()
         for p in active.values():
             try:
-                p.wait(timeout=15)
+                p.wait(timeout=max(60, min(1200, START + 35850 - time.time())))
             except subprocess.TimeoutExpired:
                 p.terminate()
                 p.wait(timeout=20)

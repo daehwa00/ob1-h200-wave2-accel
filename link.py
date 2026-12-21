@@ -16,13 +16,16 @@ def sha(b):
 
 
 class Link:
-    def __init__(self, mode):
+    def __init__(self, mode, token=None):
         self.base = os.environ["HUB"] + "/" + mode + "/"
         assert self.base.startswith("https://") and self.base.endswith(
             ".trycloudflare.com/" + mode + "/"
         )
         self.token = secrets.token_hex(32)
         self.opener = urllib.request.build_opener(NoRedirect())
+        if token:
+            self.token = token
+            return
         for i in range(150):
             status = self.request("register", socket.gethostname().encode())
             if status == b"ready":
