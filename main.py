@@ -12,7 +12,7 @@ import time
 import zlib
 from pathlib import Path
 
-from link import Link
+from link import Link, notify, sha
 
 OUT = Path("/app/output/results/overnight_v1")
 PLAN = json.loads(Path("manifest.json").read_text())
@@ -46,10 +46,11 @@ def stem(j):
 
 def child(index, root):
     import torch
+    from torch.optim.optimizer import register_optimizer_step_post_hook
+
     from overnight.hpo import atomic, execute
     from overnight.worker_daemon import result_path
     from pre import gpu
-    from torch.optim.optimizer import register_optimizer_step_post_hook
 
     gpu()
     torch.cuda.set_per_process_memory_fraction(
@@ -85,6 +86,19 @@ def child(index, root):
     journal = Journal(
         link, path, PLAN, job, lambda: STOP.exists() or time.time() - START >= 34200
     )
+    if index in (0, 1):
+        # These are interrupted jobs. Never silently start from scratch.
+        if journal.state["current"] is None:
+            raise RuntimeError(f"missing mandatory resume state for {journal.name}")
+        partial = journal.state["current"]["partial"]
+        notify(
+            link,
+            phase="restored",
+            job=journal.name,
+            epoch=partial["epoch"],
+            offset=partial["offset"],
+            sha256=sha(journal.path.read_bytes()),
+        )
     report = execute(
         job,
         root,
@@ -190,7 +204,7 @@ def supervise(root, link, pool):
                         assert file.stat().st_size > 0
                     digest = link.put(file, name)
                     sent.add(name)
-                    if link.event(phase="returned", file=name, sha=digest):
+                    if notify(link, phase="returned", file=name, sha=digest):
                         STOP.touch()
                 if ret is not None:
                     if ret == 0 and key + ".json" in sent:
@@ -200,11 +214,12 @@ def supervise(root, link, pool):
                         paused.append(i)
                     else:
                         bad.append(i)
-                        if link.event(phase="exit", index=i, code=ret):
+                        if notify(link, phase="exit", index=i, code=ret):
                             STOP.touch()
                     del active[i]
             if not active and (not pending or STOP.exists() or elapsed >= 34000):
                 break
+            elapsed = time.time() - START
             for i in list(pending):
                 if STOP.exists() or elapsed >= 34000:
                     break
@@ -228,7 +243,8 @@ def supervise(root, link, pool):
                     file = OUT / f"progress-{i}.json"
                     progress[i] = json.loads(file.read_bytes()) if file.exists() else {}
                 logs = [p.read_text(errors="replace") for p in OUT.glob("job-*.log")]
-                if link.event(
+                if notify(
+                    link,
                     phase="heartbeat",
                     elapsed=round(elapsed),
                     progress=progress,

@@ -8,7 +8,8 @@ import time
 from pathlib import Path
 
 import torch
-from link import sha
+
+from link import NETWORK_ERRORS, notify, sha
 from overnight import hpo
 
 
@@ -85,8 +86,21 @@ class Journal:
         self.state["seconds"] = self.previous_seconds + time.monotonic() - self.started
         hpo.atomic(self.path, self.state, True)
         b = self.path.read_bytes()
-        push(self.link, self.name, b)
-        requested = self.link.event(
+        try:
+            push(self.link, self.name, b)
+        except NETWORK_ERRORS as exc:
+            if self.stop() or len(self.state["completed"]) == 9:
+                raise
+            # Local state is already durable. Retry with fresh progress at the
+            # next interval or earlier candidate boundary.
+            print(
+                f"WARNING {self.name} snapshot deferred ({type(exc).__name__})",
+                flush=True,
+            )
+            self.due_at = time.monotonic() + 60
+            return
+        requested = notify(
+            self.link,
             phase="checkpoint",
             job=self.name,
             kind=phase,

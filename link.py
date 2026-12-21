@@ -1,6 +1,7 @@
 """Ephemeral, per-pod session. No credentials are stored in the repository."""
 
 import hashlib
+import http.client
 import json
 import os
 import secrets
@@ -13,6 +14,21 @@ from pathlib import Path
 
 def sha(b):
     return hashlib.sha256(b).hexdigest()
+
+
+# TimeoutError, connection resets and URLError are OSError subclasses.
+NETWORK_ERRORS = (OSError, http.client.HTTPException)
+
+
+def notify(link, **event):
+    """Best effort telemetry. Registration, input gates and final artifacts stay strict."""
+    try:
+        return link.event(**event)
+    except NETWORK_ERRORS as exc:
+        print(
+            f"WARNING {event['phase']} undelivered ({type(exc).__name__})", flush=True
+        )
+        return False
 
 
 class Link:
@@ -34,21 +50,37 @@ class Link:
             time.sleep(4)
         raise TimeoutError("unapproved pod")
 
-    def request(self, name, data=None, attempts=5):
+    def request(self, name, data=None, attempts=8):
         head = {"Authorization": "Bearer " + self.token, "Cache-Control": "no-store"}
         if data is not None:
             head["X-SHA256"] = sha(data)
+        timeout = 30 if name == "event" else 120
+        deadline = time.monotonic() + 180
         for k in range(attempts):
             try:
                 req = urllib.request.Request(self.base + name, data=data, headers=head)
-                with self.opener.open(req, timeout=60) as f:
+                remaining = max(1, deadline - time.monotonic())
+                with self.opener.open(req, timeout=min(timeout, remaining)) as f:
                     result = f.read()
-                    assert sha(result) == f.headers["X-SHA256"]
+                    if sha(result) != f.headers["X-SHA256"]:
+                        raise http.client.HTTPException(
+                            "relay response digest mismatch"
+                        )
                     return result
-            except (OSError, ValueError, AssertionError):
-                if k == attempts - 1:
+            except NETWORK_ERRORS as exc:
+                if isinstance(exc, urllib.error.HTTPError):
+                    exc.close()
+                    if exc.code not in (408, 429) and not 500 <= exc.code < 600:
+                        raise
+                delay = min(2**k, 48)
+                if k + 1 >= attempts or time.monotonic() + delay >= deadline:
                     raise
-                time.sleep(2**k)
+                print(
+                    f"WARNING relay {name} {type(exc).__name__}, retry {k + 1} in {delay}s",
+                    flush=True,
+                )
+                time.sleep(delay)
+        raise ValueError("attempts must be positive")
 
     def put(self, path, key):
         data = Path(path).read_bytes()
