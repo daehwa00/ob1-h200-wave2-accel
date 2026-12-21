@@ -1,21 +1,37 @@
 """Run pinned, development-only Wave 2 jobs with isolated CUDA processes."""
 
 import concurrent.futures
+import hashlib
 import json
 import os
-from pathlib import Path
-import hashlib
 import shutil
 import subprocess
 import sys
 import tempfile
 import time
 import zlib
+from pathlib import Path
+
 from link import Link
 
 OUT = Path("/app/output/results/overnight_v1")
 PLAN = json.loads(Path("manifest.json").read_text())
-JOBS = PLAN["jobs"]
+JOBS = [entry["job"] for entry in PLAN["entries"]]
+SEEDS = [entry["seeds"] for entry in PLAN["entries"]]
+assert len(JOBS) == 12
+for job, seeds in zip(JOBS, SEEDS, strict=True):
+    assert job["wave"] == "W2" and job["heavy"]
+    assert job["task"] != "Path-X" and seeds == [23, 31, 43]
+
+MAX_WORKERS = 3
+LIMIT_GIB = 18
+MIN_FREE_MIB = 24576
+
+
+def admit(active, free_mib):
+    return active < MAX_WORKERS and free_mib >= MIN_FREE_MIB
+
+
 START = int(os.environ["START"])
 assert int(os.environ["LIMIT"]) == 36000
 STOP = OUT / "STOP"
@@ -26,15 +42,16 @@ def stem(j):
 
 
 def child(index, root):
-    from pre import gpu
     import torch
     from torch.optim.optimizer import register_optimizer_step_post_hook
-    from overnight.hpo import execute, atomic
+
+    from overnight.hpo import atomic, execute
     from overnight.worker_daemon import result_path
+    from pre import gpu
 
     gpu()
     torch.cuda.set_per_process_memory_fraction(
-        21 * 2**30 / torch.cuda.get_device_properties(0).total_memory
+        LIMIT_GIB * 2**30 / torch.cuda.get_device_properties(0).total_memory
     )
     job = JOBS[index]
     path = result_path(OUT, job)
@@ -68,7 +85,7 @@ def child(index, root):
     assert report["test_access"] is False and report["status"] == "done", report.get(
         "reason"
     )
-    assert [r["seed"] for r in report["refits"]] == [23, 31, 43]
+    assert [r["seed"] for r in report["refits"]] == SEEDS[index]
 
 
 def stage(task, root, link):
@@ -129,7 +146,6 @@ def supervise(root, link, pool):
     ready = set()
     last = 0
     assert shutil.disk_usage(root).free > 16 * 2**30
-    tasks.sort(key=lambda t: {"Image": 0, "PhysioNet2019": 1}.get(t, 2))
     downloads = {t: pool.submit(stage, t, root, link) for t in tasks}
     try:
         while True:
@@ -146,16 +162,21 @@ def supervise(root, link, pool):
             for i, proc in list(active.items()):
                 ret = proc.poll()
                 key = stem(JOBS[i])
-                for suffix in (".23.pt", ".31.pt", ".43.pt", ".json"):
+                for suffix in [f".{seed}.pt" for seed in SEEDS[i]] + [".json"]:
                     name = key + suffix
                     file = OUT / name
                     if name in sent or not file.exists():
                         continue
                     if suffix == ".json":
-                        if not all(key + f".{s}.pt" in sent for s in (23, 31, 43)):
+                        if not all(key + f".{s}.pt" in sent for s in SEEDS[i]):
                             continue
-                        if json.loads(file.read_bytes())["status"] != "done":
+                        if (
+                            ret != 0
+                            or json.loads(file.read_bytes())["status"] != "done"
+                        ):
                             continue
+                    if suffix != ".json":
+                        assert file.stat().st_size > 0
                     digest = link.put(file, name)
                     sent.add(name)
                     if link.event(phase="returned", file=name, sha=digest):
@@ -168,16 +189,14 @@ def supervise(root, link, pool):
                         if link.event(phase="exit", index=i, code=ret):
                             STOP.touch()
                     del active[i]
-            if not active and (not pending or STOP.exists()):
+            if not active and (not pending or STOP.exists() or elapsed >= 34000):
                 break
             for i in list(pending):
-                if STOP.exists() or elapsed >= 34000 or len(active) >= 6:
-                    break
-                if i == 0 and JOBS[i]["task"] not in ready:
+                if STOP.exists() or elapsed >= 34000:
                     break
                 if JOBS[i]["task"] not in ready:
-                    continue
-                if stats()["free_mib"] < 28000:
+                    break
+                if not admit(len(active), stats()["free_mib"]):
                     break
                 with (OUT / f"job-{i}.log").open("xb") as log:
                     active[i] = subprocess.Popen(
@@ -235,10 +254,10 @@ if __name__ == "__main__":
         OUT.mkdir(exist_ok=True, parents=True)
         link = Link("main")
         assert not link.event(
-            phase="start", test_access=False, jobs=len(JOBS), **stats()
+            phase="start", start=START, test_access=False, jobs=len(JOBS), **stats()
         )
         with (
             tempfile.TemporaryDirectory(prefix="ob1-wave2-") as d,
-            concurrent.futures.ThreadPoolExecutor(3) as pool,
+            concurrent.futures.ThreadPoolExecutor(4) as pool,
         ):
             sys.exit(supervise(Path(d), link, pool))
