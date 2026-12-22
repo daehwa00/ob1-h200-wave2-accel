@@ -84,7 +84,7 @@ class TestRelay(unittest.TestCase):
             concurrent.futures.ThreadPoolExecutor(4) as pool,
         ):
             self.assertEqual(main.supervise(self.out, self.link, pool), 0)
-        self.assertEqual(len(self.saved), 28)
+        self.assertEqual(len(self.saved), 8)
         self.assertEqual(self.events[-1], "complete")
 
     def test_heartbeat_and_final_retries(self):

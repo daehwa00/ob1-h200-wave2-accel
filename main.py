@@ -19,8 +19,8 @@ PLAN = json.loads(Path("manifest.json").read_text())
 JOBS = [entry["job"] for entry in PLAN["entries"]]
 SEEDS = [entry["seeds"] for entry in PLAN["entries"]]
 assert [(j["suite"], j["task"], j["model"]) for j in JOBS] == [
-    *(("clinical_bio8", "Sleep-EDF", m) for m in ("CNN1D", "TCN", "LRU")),
-    *(("lra6", t, "LSTM") for t in ("Text", "ListOps", "PathFinder", "Image")),
+    ("lra6", "Text", "LSTM"),
+    ("lra6", "ListOps", "LSTM"),
 ]
 for job, seeds in zip(JOBS, SEEDS, strict=True):
     assert job["wave"] == "W2" and job["heavy"]

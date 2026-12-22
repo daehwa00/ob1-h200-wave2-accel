@@ -3,54 +3,6 @@
     {
       "job": {
         "wave": "W2",
-        "suite": "clinical_bio8",
-        "task": "Sleep-EDF",
-        "model": "CNN1D",
-        "heavy": true,
-        "core": false,
-        "cluster": "hangang"
-      },
-      "seeds": [
-        23,
-        31,
-        43
-      ]
-    },
-    {
-      "job": {
-        "wave": "W2",
-        "suite": "clinical_bio8",
-        "task": "Sleep-EDF",
-        "model": "TCN",
-        "heavy": true,
-        "core": false,
-        "cluster": "hangang"
-      },
-      "seeds": [
-        23,
-        31,
-        43
-      ]
-    },
-    {
-      "job": {
-        "wave": "W2",
-        "suite": "clinical_bio8",
-        "task": "Sleep-EDF",
-        "model": "LRU",
-        "heavy": true,
-        "core": false,
-        "cluster": "hangang"
-      },
-      "seeds": [
-        23,
-        31,
-        43
-      ]
-    },
-    {
-      "job": {
-        "wave": "W2",
         "suite": "lra6",
         "task": "Text",
         "model": "LSTM",
@@ -69,38 +21,6 @@
         "wave": "W2",
         "suite": "lra6",
         "task": "ListOps",
-        "model": "LSTM",
-        "heavy": true,
-        "core": false,
-        "cluster": "hangang"
-      },
-      "seeds": [
-        23,
-        31,
-        43
-      ]
-    },
-    {
-      "job": {
-        "wave": "W2",
-        "suite": "lra6",
-        "task": "PathFinder",
-        "model": "LSTM",
-        "heavy": true,
-        "core": false,
-        "cluster": "hangang"
-      },
-      "seeds": [
-        23,
-        31,
-        43
-      ]
-    },
-    {
-      "job": {
-        "wave": "W2",
-        "suite": "lra6",
-        "task": "Image",
         "model": "LSTM",
         "heavy": true,
         "core": false,
@@ -211,97 +131,6 @@
       "raw_sha": "3e349c86e8e25865c3488a5b92fe681fe4629334366454e328eff02760e321df",
       "path": "lra/benchmarks/listops/val_tokens0.npy",
       "task": "ListOps"
-    },
-    "14": {
-      "path": "lra/benchmarks/pathfinder_lra/metadata.json",
-      "task": "PathFinder",
-      "size": 133,
-      "raw_sha": "dcc564f976b3289157b2c6ef80e093e284ec145458712884053947cc04a5f845",
-      "sha": "63ddd125a9410f6e882fa32fa8459e47f8bfc97ce283a73495ef7e2c5c2fac5a"
-    },
-    "15": {
-      "path": "lra/benchmarks/pathfinder_lra/train_tokens.npy",
-      "task": "PathFinder",
-      "size": 74669833,
-      "raw_sha": "050b062519edd8ad9bc72c399dfc8b3f8218e8556a8f1775cb236f2e7576dd61",
-      "sha": "d55e0b63024d9224264abfe8b4c6596d0d4172fa4f76c1b8fa051e9c2b3fce80"
-    },
-    "16": {
-      "path": "lra/benchmarks/pathfinder_lra/train_labels.npy",
-      "task": "PathFinder",
-      "size": 48633,
-      "raw_sha": "e9259f1a505564c53e6aa31c639a4b5a377138e3f247c0d3ae4a74ee3ede99be",
-      "sha": "f09fcd512e87b85d1245c65ce8e9a0182d9429b6661632e1c4384dfd32a4afd6"
-    },
-    "17": {
-      "path": "lra/benchmarks/pathfinder_lra/val_tokens.npy",
-      "task": "PathFinder",
-      "size": 9331831,
-      "raw_sha": "7b7eba52f00c968c9c4b574100549c1e713fabd1fd40502e1df2b2170043b435",
-      "sha": "d7bf9791cc67782471a86f614540c78ab384249ef61fff0af043b8c2ac934a35"
-    },
-    "18": {
-      "path": "lra/benchmarks/pathfinder_lra/val_labels.npy",
-      "task": "PathFinder",
-      "size": 6186,
-      "raw_sha": "4d45efcc10f4ee89e401dfaa194901782113e3577f6ab43db3f01e85bc73a050",
-      "sha": "84be0b2ddca7d12396546da3c2623979fc21904072d4642ea9aa6b6f7a024d10"
-    },
-    "19": {
-      "size": 191,
-      "sha": "85b1be0858447dc3efb75ba1cbdbfd0a05f26aef51c4bb69bf9d2c6e490004dd",
-      "raw_sha": "e563f6cb76cd7ae6f29bdc30e62d3f634998d3f11e02ab8a9d4904c75a0fd347",
-      "path": "lra/benchmarks/cifar10_sequential_lra/metadata.json",
-      "task": "Image"
-    },
-    "20": {
-      "size": 45164,
-      "sha": "a6769d2b41bdc304dc285136264068ef75207399764c2da470db63c669d91879",
-      "raw_sha": "ac30ddbd0617634fb4a6ec887b16779d080a7e771d48e8c4dfb671c3e5a4e555",
-      "path": "lra/benchmarks/cifar10_sequential_lra/train_labels.npy",
-      "task": "Image"
-    },
-    "21": {
-      "size": 57905,
-      "sha": "eae06731152ba743ad13b19b84246aceee433678286f229c76438df4d5db4989",
-      "raw_sha": "050306874348c483137314008661d3548ffa87692bc599a7bc5cbc73b27667b8",
-      "path": "lra/benchmarks/cifar10_sequential_lra/train_offsets0.npy",
-      "task": "Image"
-    },
-    "22": {
-      "size": 63524853,
-      "sha": "a031e2baef49af57268a9702b9905cdbd312d0b7fb25fbe2bb90cc5121cfafda",
-      "raw_sha": "2d94ed95e684f639747e58054b4358810e51b65d68a6a3d4d437f815f381f105",
-      "path": "lra/benchmarks/cifar10_sequential_lra/train_tokens0.npy",
-      "task": "Image"
-    },
-    "23": {
-      "size": 5146,
-      "sha": "f3248e5474c5085e664ef8180ae63807bc80bc80fc9f4e2da947dfa1ae5ebe91",
-      "raw_sha": "019442ed20437687a584935f3a04cedd2d291796788ab081af5a9f90fbd409c6",
-      "path": "lra/benchmarks/cifar10_sequential_lra/val_labels.npy",
-      "task": "Image"
-    },
-    "24": {
-      "size": 6579,
-      "sha": "93068fe4826d23e5b84d308355146b6485b6e041ba55546860d732862bd12f8d",
-      "raw_sha": "855a3cef74ac885a4e9890f6fa5f7990269df7c835abca6c050ee438389f0a63",
-      "path": "lra/benchmarks/cifar10_sequential_lra/val_offsets0.npy",
-      "task": "Image"
-    },
-    "25": {
-      "size": 7059809,
-      "sha": "e767801f5092b4a46e995f9060d617cb004760712076699f2bdfd9b9eafa6e28",
-      "raw_sha": "f1d4c2923a0c747970e5a72d7924fccaa15938768b20a1043ef1e8f69239324f",
-      "path": "lra/benchmarks/cifar10_sequential_lra/val_tokens0.npy",
-      "task": "Image"
-    },
-    "26": {
-      "size": 1149870012,
-      "sha": "ec221650fa0e30d47daec6dfc35c52d332892efff6ba89f645f0706ed1cf060d",
-      "raw_sha": "508c2de24f8c28ac1ff4da8fdab1e00ba9a2de7cad7937e239c5b367702507ce",
-      "path": "Sleep-EDF.npz",
-      "task": "Sleep-EDF"
     }
   }
 }

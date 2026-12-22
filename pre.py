@@ -186,7 +186,7 @@ def certify(out, main, link):
     snapshot = [
         cohort(out, main, start) for start in range(0, len(main.JOBS), main.MAX_WORKERS)
     ]
-    for i in (0, 6):
+    for i in (0, 1):
         key = main.stem(main.JOBS[i])
         report = key + ".json"
         for seed in main.SEEDS[i]:
@@ -247,7 +247,7 @@ if __name__ == "__main__":
     from resume import transfer_test
 
     transfer_test(link, out, main.JOBS[0])
-    resume_probe(link, out, main.JOBS[3])
+    resume_probe(link, out, main.JOBS[1])
     assert link.request("stop_probe") == b"stop"
     assert not link.event(
         phase="preflight_pass",
