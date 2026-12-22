@@ -19,14 +19,13 @@ PLAN = json.loads(Path("manifest.json").read_text())
 JOBS = [entry["job"] for entry in PLAN["entries"]]
 SEEDS = [entry["seeds"] for entry in PLAN["entries"]]
 assert [(j["suite"], j["task"], j["model"]) for j in JOBS] == [
-    ("lra6", "Text", "LSTM"),
     ("lra6", "ListOps", "LSTM"),
 ]
 for job, seeds in zip(JOBS, SEEDS, strict=True):
     assert job["wave"] == "W2" and job["heavy"]
     assert job["task"] != "Path-X" and seeds == [23, 31, 43]
 
-MAX_WORKERS = 2
+MAX_WORKERS = 1
 LIMIT_GIB = 48
 MIN_FREE_MIB = 53248
 
@@ -86,18 +85,22 @@ def child(index, root):
     journal = Journal(
         link, path, PLAN, job, lambda: STOP.exists() or time.time() - START >= 34200
     )
-    if index in (0, 1):
-        # These are interrupted jobs. Never silently start from scratch.
+    if index == 0:
+        # Only the exact R2e ListOps generation is admissible.
         if journal.state["current"] is None:
             raise RuntimeError(f"missing mandatory resume state for {journal.name}")
         partial = journal.state["current"]["partial"]
+        digest = sha(journal.path.read_bytes())
+        assert digest == "8bb6bc616a99b9472077eb4504e71c8ec470ca4d32f491bce9976e329f831548"
+        assert (len(journal.state["completed"]), partial["epoch"], partial["offset"]) == (4, 35, 76800)
         notify(
             link,
             phase="restored",
+            completed=len(journal.state["completed"]),
             job=journal.name,
             epoch=partial["epoch"],
             offset=partial["offset"],
-            sha256=sha(journal.path.read_bytes()),
+            sha256=digest,
         )
     report = execute(
         job,

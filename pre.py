@@ -41,6 +41,7 @@ def resume_probe(link, out, job, device="cuda"):
     third = Journal(link, out / "third.json", plan, job, lambda: False)
     assert third(job, split, cfg, 7, 2, 2, True, compile_scan=False)[0] == result
     assert len(third.state["completed"]) == 1
+    assert third.path.read_bytes() == second.path.read_bytes()
 
 
 def gpu():
@@ -186,7 +187,7 @@ def certify(out, main, link):
     snapshot = [
         cohort(out, main, start) for start in range(0, len(main.JOBS), main.MAX_WORKERS)
     ]
-    for i in (0, 1):
+    for i in range(len(main.JOBS)):
         key = main.stem(main.JOBS[i])
         report = key + ".json"
         for seed in main.SEEDS[i]:
@@ -244,10 +245,8 @@ if __name__ == "__main__":
     assert __import__("shutil").disk_usage("/tmp").free > 16 * 2**30
     times, layer, err = smoke(torch.device("cuda"))
     snapshot = certify(out, main, link)
-    from resume import transfer_test
-
-    transfer_test(link, out, main.JOBS[0])
-    resume_probe(link, out, main.JOBS[1])
+    # The single synthetic job uses one journal for STOP, transfer and replay.
+    resume_probe(link, out, main.JOBS[0])
     assert link.request("stop_probe") == b"stop"
     assert not link.event(
         phase="preflight_pass",
@@ -256,7 +255,7 @@ if __name__ == "__main__":
         gate_mib=main.MIN_FREE_MIB,
         snapshot=snapshot,
         seeds=main.SEEDS,
-        early_rejections=6,
+        early_rejections=sum(map(len, main.SEEDS)),
         stop_probe=True,
         resume_roundtrip=True,
         resumed_lstm=True,

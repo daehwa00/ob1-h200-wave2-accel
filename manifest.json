@@ -4,22 +4,6 @@
       "job": {
         "wave": "W2",
         "suite": "lra6",
-        "task": "Text",
-        "model": "LSTM",
-        "heavy": true,
-        "core": false,
-        "cluster": "hangang"
-      },
-      "seeds": [
-        23,
-        31,
-        43
-      ]
-    },
-    {
-      "job": {
-        "wave": "W2",
-        "suite": "lra6",
         "task": "ListOps",
         "model": "LSTM",
         "heavy": true,
@@ -34,55 +18,6 @@
     }
   ],
   "inputs": {
-    "0": {
-      "size": 91,
-      "sha": "1b4c766b8e9c603a4a3ae86e654ebc5c5869b4358720649256aeab0dc950f09e",
-      "raw_sha": "0311c14dbdc8d3834c30841a2396a6298546babcca41071a97416b010909ebf3",
-      "path": "lra/benchmarks/imdb_lra/metadata.json",
-      "task": "Text"
-    },
-    "1": {
-      "size": 10757,
-      "sha": "38b6785af5ee8c2e311fa5117a26693751bd7a70d90e66efcdd70d036b6aa2c0",
-      "raw_sha": "2838ccd9c1517775588bfcf57529ab528f0c3569c7250b1d4fbefa301847c8a5",
-      "path": "lra/benchmarks/imdb_lra/train_labels.npy",
-      "task": "Text"
-    },
-    "2": {
-      "size": 53881,
-      "sha": "a5aa1d7bbd5f235da5315f2c67d71aca0153d0f50ae8f904e280185e85c1b063",
-      "raw_sha": "c821ff2fd0f83427dfbd6574e0e6eacc722bbbc0631483f8993096f6e01bfdc7",
-      "path": "lra/benchmarks/imdb_lra/train_offsets0.npy",
-      "task": "Text"
-    },
-    "3": {
-      "size": 24670610,
-      "sha": "d1304a0a88336f817b22c60169742a77a2d23596fb5d9b64d2404d0cf2b76bec",
-      "raw_sha": "1a9f541d2d115054f49c54e30ea9e60e23002f0ca1569d95f7dcbf70b4879848",
-      "path": "lra/benchmarks/imdb_lra/train_tokens0.npy",
-      "task": "Text"
-    },
-    "4": {
-      "size": 2823,
-      "sha": "519408a92e29615b4af7a9808754ce216a350a2c3aded378b7cacf1033ac2fbc",
-      "raw_sha": "88741e60d3f4a47315df15188bd35a8972169ff340a3fdd58bf5879c9d92686a",
-      "path": "lra/benchmarks/imdb_lra/val_labels.npy",
-      "task": "Text"
-    },
-    "5": {
-      "size": 13539,
-      "sha": "7a799a2681545d008d340d99d486ba47e3bec0af3d8cd2cd8a196e4b15dec757",
-      "raw_sha": "fa75b1d2a7551dc00585e03e94f2275f8ae376e764507d5525d07ae7f49675b7",
-      "path": "lra/benchmarks/imdb_lra/val_offsets0.npy",
-      "task": "Text"
-    },
-    "6": {
-      "size": 6027003,
-      "sha": "a52754dfa090b484c155ee810994c8ce69c4a53267db96ef59ab2b574273a3e5",
-      "raw_sha": "74daef1714ab74474ca952a8651c6bbf019fabad3c7c1e4efc0a8a8f9fa01e3e",
-      "path": "lra/benchmarks/imdb_lra/val_tokens0.npy",
-      "task": "Text"
-    },
     "7": {
       "size": 70,
       "sha": "c9103e4e74d6b2886d050b799de115ce99e3023fd2ed0c80b7938dfbe2f26ac3",
