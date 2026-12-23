@@ -18,15 +18,16 @@ OUT = Path("/app/output/results/overnight_v1")
 PLAN = json.loads(Path("manifest.json").read_text())
 JOBS = [entry["job"] for entry in PLAN["entries"]]
 SEEDS = [entry["seeds"] for entry in PLAN["entries"]]
+ENTRIES = PLAN["entries"]
 assert [(j["suite"], j["task"], j["model"]) for j in JOBS] == [
-    ("lra6", "ListOps", "LSTM"),
+    ("lra6", "ListOps", "LSTM")
+] + [("lra6", "Retrieval", "GRU")] * 4
+assert SEEDS == [[23, 31, 43]] + [[7]] * 4
+assert [e["spec"]["name"] for e in ENTRIES[1:]] == [
+    f"c{i:02d}-s7-e40" for i in range(2, 6)
 ]
-for job, seeds in zip(JOBS, SEEDS, strict=True):
-    assert job["wave"] == "W2" and job["heavy"]
-    assert job["task"] != "Path-X" and seeds == [23, 31, 43]
-
-MAX_WORKERS = 1
-LIMIT_GIB = 48
+MAX_WORKERS = 4
+LIMIT_GIB = 32
 MIN_FREE_MIB = 53248
 
 
@@ -41,6 +42,14 @@ STOP = OUT / "STOP"
 
 def stem(j):
     return "/".join(j[k] for k in ("suite", "task", "model"))
+
+
+def output_key(i):
+    return (
+        stem(JOBS[0])
+        if not i
+        else "shards/lra6--Retrieval--GRU/" + ENTRIES[i]["spec"]["name"]
+    )
 
 
 def child(index, root):
@@ -82,17 +91,29 @@ def child(index, root):
     from resume import Journal
 
     link = Link("main", sys.stdin.readline().strip())
+    if index:
+        from shard import run
+
+        run(ENTRIES[index], root, OUT, link, STOP.exists, START + 34200)
+        return
     journal = Journal(
         link, path, PLAN, job, lambda: STOP.exists() or time.time() - START >= 34200
     )
     if index == 0:
-        # Only the exact R2e ListOps generation is admissible.
+        # Only the exact R2f ListOps generation is admissible.
         if journal.state["current"] is None:
             raise RuntimeError(f"missing mandatory resume state for {journal.name}")
         partial = journal.state["current"]["partial"]
         digest = sha(journal.path.read_bytes())
-        assert digest == "8bb6bc616a99b9472077eb4504e71c8ec470ca4d32f491bce9976e329f831548"
-        assert (len(journal.state["completed"]), partial["epoch"], partial["offset"]) == (4, 35, 76800)
+        assert (
+            digest == "9edcb1473824e62e797e55849ec31c63f1fbff63139d2df326c83dc42f679d5f"
+        )
+        assert (
+            len(journal.state["completed"]),
+            partial["epoch"],
+            partial["offset"],
+        ) == (8, 28, 60224)
+        assert journal.state["current"]["signature"][1:] == (43, 31, 31, False)
         notify(
             link,
             phase="restored",
@@ -163,7 +184,7 @@ def stats():
 
 
 def supervise(root, link, pool):
-    assert len(set(map(stem, JOBS))) == len(JOBS)
+    assert len(set(map(output_key, range(len(JOBS))))) == len(JOBS)
     tasks = list(dict.fromkeys(j["task"] for j in JOBS))
     pending = list(range(len(JOBS)))
     active = {}
@@ -189,8 +210,17 @@ def supervise(root, link, pool):
                             STOP.touch()
             for i, proc in list(active.items()):
                 ret = proc.poll()
-                key = stem(JOBS[i])
-                for suffix in [f".{seed}.pt" for seed in SEEDS[i]] + [".json"]:
+                key = output_key(i)
+                if i and ret == 0:
+                    for suffix in (".pt", ".json"):
+                        name = key + suffix
+                        digest = link.put(OUT / name, name)
+                        sent.add(name)
+                        if notify(link, phase="returned", file=name, sha=digest):
+                            STOP.touch()
+                for suffix in (
+                    [] if i else [f".{seed}.pt" for seed in SEEDS[i]] + [".json"]
+                ):
                     name = key + suffix
                     file = OUT / name
                     if name in sent or not file.exists():
@@ -213,11 +243,20 @@ def supervise(root, link, pool):
                     if ret == 0 and key + ".json" in sent:
                         done.append(i)
                     elif ret == 75:
-                        STOP.touch()
+                        if not i or time.time() - START >= 34200:
+                            STOP.touch()
                         paused.append(i)
                     else:
                         bad.append(i)
-                        if notify(link, phase="exit", index=i, code=ret):
+                        if notify(
+                            link,
+                            phase="exit",
+                            index=i,
+                            code=ret,
+                            tail=(OUT / f"job-{i}.log").read_text(errors="replace")[
+                                -1400:
+                            ],
+                        ):
                             STOP.touch()
                     del active[i]
             if not active and (not pending or STOP.exists() or elapsed >= 34000):
@@ -262,7 +301,7 @@ def supervise(root, link, pool):
                 last = time.monotonic()
             time.sleep(1)
         summary = {
-            "phase": "stopped" if STOP.exists() else "complete",
+            "phase": "stopped" if STOP.exists() or paused else "complete",
             "done": done,
             "failed": bad,
             "pending": pending + paused,

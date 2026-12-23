@@ -50,6 +50,7 @@ def gpu():
         == os.environ["TORCH_ALLOW_TF32_CUBLAS_OVERRIDE"]
         == "0"
     )
+    assert os.environ["TF32"] == "0"
     assert os.environ["test_access"] == "false"
     torch.backends.cuda.matmul.allow_tf32 = False
     torch.backends.cudnn.allow_tf32 = False
@@ -96,6 +97,26 @@ def synthetic(index, out, main, device="cuda"):
             main.LIMIT_GIB * 2**30 / torch.cuda.get_device_properties(0).total_memory
         )
     job = main.JOBS[index]
+    if index:
+        from shard import run
+
+        link = Link("pre", sys.stdin.readline().strip())
+        run(
+            main.ENTRIES[index],
+            None,
+            out,
+            link,
+            lambda: False,
+            float("inf"),
+            True,
+            device,
+        )
+        (out / f"ready-{index}").touch()
+        for _ in range(300):
+            if (out / f"release-{index // main.MAX_WORKERS}").exists():
+                return
+            time.sleep(1)
+        raise TimeoutError("barrier")
     length = {
         "Text": 4096,
         "Image": 1024,
@@ -156,20 +177,30 @@ def synthetic(index, out, main, device="cuda"):
     raise TimeoutError("barrier")
 
 
-def cohort(out, main, start):
+def cohort(out, main, start, link):
     indices = range(start, min(len(main.JOBS), start + main.MAX_WORKERS))
     workers = []
     try:
         assert not main.admit(0, main.MIN_FREE_MIB - 1)
         for i in indices:
             assert main.admit(len(workers), main.stats()["free_mib"])
-            workers.append(subprocess.Popen([sys.executable, "-Bu", __file__, str(i)]))
+            workers.append(
+                subprocess.Popen(
+                    [sys.executable, "-Bu", __file__, str(i)], stdin=subprocess.PIPE
+                )
+            )
+            workers[-1].stdin.write((link.token + "\n").encode())
+            workers[-1].stdin.close()
         assert not main.admit(main.MAX_WORKERS, main.stats()["free_mib"])
         for _ in range(240):
             assert all(p.poll() is None for p in workers)
             if all(
-                (out / (main.stem(j) + ".json")).exists()
-                for j in main.JOBS[start : start + main.MAX_WORKERS]
+                (
+                    (out / f"ready-{i}").exists()
+                    if i
+                    else (out / (main.output_key(i) + ".json")).exists()
+                )
+                for i in indices
             ):
                 break
             time.sleep(1)
@@ -185,10 +216,25 @@ def cohort(out, main, start):
 
 def certify(out, main, link):
     snapshot = [
-        cohort(out, main, start) for start in range(0, len(main.JOBS), main.MAX_WORKERS)
+        cohort(out, main, start, link)
+        for start in range(0, len(main.JOBS), main.MAX_WORKERS)
     ]
     for i in range(len(main.JOBS)):
-        key = main.stem(main.JOBS[i])
+        key = main.output_key(i)
+        if i:
+            try:
+                link.request(
+                    "result/" + key + ".json",
+                    (out / (key + ".json")).read_bytes(),
+                    attempts=1,
+                )
+            except urllib.error.HTTPError as e:
+                assert e.code == 403
+            else:
+                raise AssertionError("early shard commit")
+            for suffix in (".pt", ".json"):
+                link.put(out / (key + suffix), key + suffix)
+            continue
         report = key + ".json"
         for seed in main.SEEDS[i]:
             try:
@@ -259,6 +305,7 @@ if __name__ == "__main__":
         stop_probe=True,
         resume_roundtrip=True,
         resumed_lstm=True,
+        replayed_shards=4,
         smoke_ms=times,
         fft_error=err,
         MB_s=len(data) / 1e6 / seconds,
