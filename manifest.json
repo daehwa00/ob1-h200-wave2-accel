@@ -2,22 +2,6 @@
   "entries": [
     {
       "job": {
-        "wave": "W2",
-        "suite": "lra6",
-        "task": "ListOps",
-        "model": "LSTM",
-        "heavy": true,
-        "core": false,
-        "cluster": "hangang"
-      },
-      "seeds": [
-        23,
-        31,
-        43
-      ]
-    },
-    {
-      "job": {
         "wave": "A3",
         "suite": "lra6",
         "task": "Retrieval",
@@ -39,13 +23,13 @@
           "core": false,
           "cluster": "hangang"
         },
-        "name": "c02-s7-e40",
+        "name": "c01-s7-e40",
         "cfg": {
           "d_model": 32,
-          "depth": 3,
-          "lr": 0.004952708782069002,
-          "weight_decay": 0.0,
-          "dropout": 0.0,
+          "depth": 4,
+          "lr": 0.0005356089979683216,
+          "weight_decay": 0.001,
+          "dropout": 0.1,
           "grad_clip": 0.5
         },
         "seed": 7,
@@ -53,7 +37,8 @@
         "previous": null,
         "final": false
       },
-      "restore": "dc083b7b00bfea3339cbbd4d8686820615b041ccbf78c2da1ad6287d5cf078e3"
+      "restore": "e6042ad65bbd6f8ccfbe101f279d4147069b95d433f6e41367e30ca90e4e1c68",
+      "epoch": 20
     },
     {
       "job": {
@@ -92,7 +77,8 @@
         "previous": null,
         "final": false
       },
-      "restore": "0a7b3c3cab19b4900d138d9094e16aed7f029b576cf7da80135ce7e9d904c54a"
+      "restore": "cbe55fd31ef161904c6ec269d83b44bb4badc24364ae1a5103902cf55f0c2082",
+      "epoch": 10
     },
     {
       "job": {
@@ -117,13 +103,13 @@
           "core": false,
           "cluster": "hangang"
         },
-        "name": "c04-s7-e40",
+        "name": "c02-s7-e40",
         "cfg": {
-          "d_model": 64,
-          "depth": 4,
-          "lr": 0.0005356089979683216,
-          "weight_decay": 0.001,
-          "dropout": 0.1,
+          "d_model": 32,
+          "depth": 3,
+          "lr": 0.004952708782069002,
+          "weight_decay": 0.0,
+          "dropout": 0.0,
           "grad_clip": 0.5
         },
         "seed": 7,
@@ -131,7 +117,8 @@
         "previous": null,
         "final": false
       },
-      "restore": null
+      "restore": "55a7655aa9144a8370136c769d333d4dccb1fb5d65cab1a291f6c0f9a5c51fd3",
+      "epoch": 8
     },
     {
       "job": {
@@ -170,59 +157,51 @@
         "previous": null,
         "final": false
       },
-      "restore": null
+      "restore": "330ae2f35cce9b44899f942f8fd5533a781d12cd317859a9fb8ab250d1642d99",
+      "epoch": 4
+    },
+    {
+      "job": {
+        "wave": "A3",
+        "suite": "lra6",
+        "task": "Retrieval",
+        "model": "GRU",
+        "heavy": true,
+        "core": false,
+        "cluster": "hangang"
+      },
+      "seeds": [
+        7
+      ],
+      "spec": {
+        "job": {
+          "wave": "A3",
+          "suite": "lra6",
+          "task": "Retrieval",
+          "model": "GRU",
+          "heavy": true,
+          "core": false,
+          "cluster": "hangang"
+        },
+        "name": "c04-s7-e40",
+        "cfg": {
+          "d_model": 64,
+          "depth": 4,
+          "lr": 0.0005356089979683216,
+          "weight_decay": 0.001,
+          "dropout": 0.1,
+          "grad_clip": 0.5
+        },
+        "seed": 7,
+        "limit": 40,
+        "previous": null,
+        "final": false
+      },
+      "restore": "d9ebee44b27707fa79f59d190a50463af19c1bb33f42546b1367bea5a8749f3e",
+      "epoch": 3
     }
   ],
   "inputs": {
-    "7": {
-      "size": 70,
-      "sha": "c9103e4e74d6b2886d050b799de115ce99e3023fd2ed0c80b7938dfbe2f26ac3",
-      "raw_sha": "bc5c371ff0e928b4b9b68bed89b5786eb7c517c34ab06c3824cb0204fa9421cf",
-      "path": "lra/benchmarks/listops/metadata.json",
-      "task": "ListOps"
-    },
-    "8": {
-      "size": 95674,
-      "sha": "bb5c495b52253ed5d994e96899db1b5e91182078c2bd7ae4e070a17a7d3bfabc",
-      "raw_sha": "fdcf3da4c66b42fa3d6a8589bace024116ca15c1fd0bf9fefaa8c3eb927e9cd2",
-      "path": "lra/benchmarks/listops/train_labels.npy",
-      "task": "ListOps"
-    },
-    "9": {
-      "size": 256332,
-      "sha": "361029eb9b5faf7b2a2e7f525a43d989ca6357ba3b3e45cc5151b60767fdf78c",
-      "raw_sha": "fdbdb0d8b94a7262d6454e6a4ee4cb36df22f55fcfc0f10ff63b8b3cf477523b",
-      "path": "lra/benchmarks/listops/train_offsets0.npy",
-      "task": "ListOps"
-    },
-    "10": {
-      "size": 69261585,
-      "sha": "c9bd063c51126fad02f3edb79edb5359a294186e7af35652e79e70ce9707ea9e",
-      "raw_sha": "c8934ca291ca2aaed13400653823cf2b2fdf64b905d7cc4d4da3340e351e6a1c",
-      "path": "lra/benchmarks/listops/train_tokens0.npy",
-      "task": "ListOps"
-    },
-    "11": {
-      "size": 2139,
-      "sha": "4bf7164c49bca8dac9629bb349dbac47a6183d1c29a9df6270a0dadd79682f8d",
-      "raw_sha": "633633b8409375ebfaedc40e316edea23abb8d8354304aadb4f2cc5c7f5724b5",
-      "path": "lra/benchmarks/listops/val_labels.npy",
-      "task": "ListOps"
-    },
-    "12": {
-      "size": 5452,
-      "sha": "812b1b85458c8cc53d3ae8f9a7c3be9fca2cbdbcfe19393aa377c16ae2057d1c",
-      "raw_sha": "eb680d944753a0fbd6edb7d2e1aaa91b421b01705808d05cad7cf58a6fee627a",
-      "path": "lra/benchmarks/listops/val_offsets0.npy",
-      "task": "ListOps"
-    },
-    "13": {
-      "size": 1443667,
-      "sha": "e06f5713e241fd0c16bac41d77c861f87f211368d2d71e27bed651c9b207c3d9",
-      "raw_sha": "3e349c86e8e25865c3488a5b92fe681fe4629334366454e328eff02760e321df",
-      "path": "lra/benchmarks/listops/val_tokens0.npy",
-      "task": "ListOps"
-    },
     "27": {
       "size": 108,
       "sha": "d25950dab973429d109b0acbf3bfa6ef7ea9b513c4ce4170c88bb5ada3707a57",

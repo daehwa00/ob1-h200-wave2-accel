@@ -58,17 +58,14 @@ class TestRelay(unittest.TestCase):
 
     def run_supervisor(self, failures):
         self.failures["heartbeat"] = failures
-        self.failures["result/" + main.stem(main.JOBS[0]) + ".23.pt"] = [TimeoutError()]
-        self.failures["result/" + main.stem(main.JOBS[0]) + ".json"] = [TimeoutError()]
+        self.failures["result/" + main.output_key(0) + ".pt"] = [TimeoutError()]
+        self.failures["result/" + main.output_key(0) + ".json"] = [TimeoutError()]
 
         def spawn(args, **kw):
             i = int(args[-2])
             f = self.out / (main.output_key(i) + ".json")
             f.parent.mkdir(parents=True, exist_ok=True)
-            if i:
-                f.with_suffix(".pt").write_bytes(b"state")
-            for seed in main.SEEDS[i]:
-                f.with_suffix(f".{seed}.pt").write_bytes(b"synthetic")
+            f.with_suffix(".pt").write_bytes(b"state")
             f.write_bytes(b'{"status":"done"}')
             return type("Worker", (), {"stdin": io.BytesIO(), "poll": lambda self: 0})()
 
@@ -86,7 +83,14 @@ class TestRelay(unittest.TestCase):
             concurrent.futures.ThreadPoolExecutor(4) as pool,
         ):
             self.assertEqual(main.supervise(self.out, self.link, pool), 0)
-        self.assertEqual(len(self.saved), 12)
+        self.assertEqual(
+            list(self.saved),
+            [
+                "result/" + main.output_key(i) + ext
+                for i in range(5)
+                for ext in (".pt", ".json")
+            ],
+        )
         self.assertEqual(self.events[-1], "complete")
 
     def test_heartbeat_and_final_retries(self):

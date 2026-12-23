@@ -40,7 +40,7 @@ class TestShard(unittest.TestCase):
             link = Transport(2)
             with self.assertRaises(TimeoutError):
                 shard.run(
-                    entries[1],
+                    entries[0],
                     None,
                     root,
                     link,
@@ -49,7 +49,7 @@ class TestShard(unittest.TestCase):
                     True,
                     "cpu",
                 )
-            for i, e in enumerate(entries[1:]):
+            for i, e in enumerate(entries):
                 link = Transport(int(i == 0))
                 row = shard.run(
                     e,

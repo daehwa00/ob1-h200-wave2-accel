@@ -42,7 +42,7 @@ def run(entry, root, out, link, stop, deadline, synthetic=False, device="cuda"):
     key = plan.key(job)
     name = spec["name"]
     ident = key + "--" + name
-    assert key == "lra6--Retrieval--GRU" and spec in plan.plan(job, {})[0][2:6]
+    assert key == "lra6--Retrieval--GRU" and spec in plan.plan(job, {})[0][1:6]
     directory = out / "shards" / key
     directory.mkdir(parents=True, exist_ok=True)
     mid = directory / (name + ".mid.pt")
@@ -74,6 +74,12 @@ def run(entry, root, out, link, stop, deadline, synthetic=False, device="cuda"):
             state = validate(spec, data.config(), mid, True)
             assert device == "cpu" or state["cuda"] is not None
             epoch = state["epoch"]
+            if not synthetic:
+                assert epoch == entry["epoch"]
+                assert all(
+                    v["step"].item() == epoch * 2299
+                    for v in state["opt"]["state"].values()
+                )
         assert not link.event(
             phase="shard_restore", job=ident, epoch=epoch, sha256=expected, batch=64
         )

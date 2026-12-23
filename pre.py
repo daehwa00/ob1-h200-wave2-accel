@@ -6,42 +6,11 @@ import time
 import urllib.error
 import zlib
 from pathlib import Path
-from types import SimpleNamespace
 
 import torch
 from link import Link, sha
 from overnight.smoke_test import CASES, run
 from overnight.wave2 import LRU
-
-
-def resume_probe(link, out, job, device="cuda"):
-    import numpy as np
-    from overnight import hpo
-    from overnight.data import Dataset, Prepared
-    from resume import Journal
-
-    d = Dataset(
-        np.random.default_rng(7).normal(size=(192, 16, 1)).astype("f"),
-        np.arange(192) % 2,
-    )
-    split = Prepared(d, 7, torch.device(device))
-    cfg = hpo.wave2_candidates(job["model"], d, True, [])[0]
-    plan = {"inputs": {}}
-    first = Journal(link, out / "first.json", plan, job, lambda: True)
-    try:
-        first(job, split, cfg, 7, 2, 2, True, compile_scan=False)
-    except SystemExit as e:
-        assert e.code == 75
-    else:
-        raise AssertionError("checkpoint STOP ignored")
-    second = Journal(link, out / "second.json", plan, job, lambda: False)
-    assert second.state["current"]["partial"]["offset"] == 64
-    result, _ = second(job, split, cfg, 7, 2, 2, True, compile_scan=False)
-    assert result["epoch"] == 2 and result["batch"] == 64
-    third = Journal(link, out / "third.json", plan, job, lambda: False)
-    assert third(job, split, cfg, 7, 2, 2, True, compile_scan=False)[0] == result
-    assert len(third.state["completed"]) == 1
-    assert third.path.read_bytes() == second.path.read_bytes()
 
 
 def gpu():
@@ -88,88 +57,16 @@ def smoke(d):
 
 
 def synthetic(index, out, main, device="cuda"):
-    from overnight.hpo import atomic, profile
-    from overnight.models import build_model
+    from shard import run
 
     if device == "cuda":
         gpu()
         torch.cuda.set_per_process_memory_fraction(
             main.LIMIT_GIB * 2**30 / torch.cuda.get_device_properties(0).total_memory
         )
-    job = main.JOBS[index]
-    if index:
-        from shard import run
-
-        link = Link("pre", sys.stdin.readline().strip())
-        run(
-            main.ENTRIES[index],
-            None,
-            out,
-            link,
-            lambda: False,
-            float("inf"),
-            True,
-            device,
-        )
-        (out / f"ready-{index}").touch()
-        for _ in range(300):
-            if (out / f"release-{index // main.MAX_WORKERS}").exists():
-                return
-            time.sleep(1)
-        raise TimeoutError("barrier")
-    length = {
-        "Text": 4096,
-        "Image": 1024,
-        "ListOps": 2000,
-        "PathFinder": 1024,
-        "Sleep-EDF": 3000,
-        "Retrieval": 4096,
-    }[job["task"]]
-    _, _, seeds = profile(
-        job, SimpleNamespace(y=range(1000), x=SimpleNamespace(shape=(1000, length, 1)))
-    )
-    assert list(seeds) == main.SEEDS[index]
-    key = main.stem(job)
-    for seed in seeds:
-        torch.manual_seed(seed)
-        model = build_model(
-            job["model"],
-            channels=1,
-            outputs=2,
-            length=length,
-            has_missing=False,
-            irregular=False,
-            paired=False,
-            vocab=0,
-            official=True,
-            compile_scan=False,
-        ).to(device)
-        opt = torch.optim.AdamW(model.parameters())
-        x = torch.randn(2, length, 1, device=device)
-        with torch.autocast("cuda", dtype=torch.bfloat16, enabled=device == "cuda"):
-            pred = model(x=x, lengths=torch.full((2,), length, device=device))
-        loss = pred.float().square().mean()
-        assert torch.isfinite(loss)
-        loss.backward()
-        opt.step()
-        path = out / (key + f".{seed}.pt")
-        atomic(path, {"seed": seed, "weights": model.state_dict()}, True)
-        model.load_state_dict(torch.load(path, weights_only=True)["weights"])
-    if device == "cuda":
-        torch.cuda.synchronize()
-        assert not torch.cuda.memory_stats()["num_ooms"]
-    atomic(
-        out / (key + ".json"),
-        {
-            "job": job,
-            "status": "done",
-            "test_access": False,
-            "refits": [{"seed": s} for s in seeds],
-            "peak_mib": torch.cuda.max_memory_reserved() // 2**20
-            if device == "cuda"
-            else 0,
-        },
-    )
+    link = Link("pre", sys.stdin.readline().strip())
+    run(main.ENTRIES[index], None, out, link, lambda: False, float("inf"), True, device)
+    (out / f"ready-{index}").touch()
     for _ in range(300):
         if (out / f"release-{index // main.MAX_WORKERS}").exists():
             return
@@ -194,14 +91,7 @@ def cohort(out, main, start, link):
         assert not main.admit(main.MAX_WORKERS, main.stats()["free_mib"])
         for _ in range(240):
             assert all(p.poll() is None for p in workers)
-            if all(
-                (
-                    (out / f"ready-{i}").exists()
-                    if i
-                    else (out / (main.output_key(i) + ".json")).exists()
-                )
-                for i in indices
-            ):
+            if all((out / f"ready-{i}").exists() for i in indices):
                 break
             time.sleep(1)
         else:
@@ -221,33 +111,18 @@ def certify(out, main, link):
     ]
     for i in range(len(main.JOBS)):
         key = main.output_key(i)
-        if i:
-            try:
-                link.request(
-                    "result/" + key + ".json",
-                    (out / (key + ".json")).read_bytes(),
-                    attempts=1,
-                )
-            except urllib.error.HTTPError as e:
-                assert e.code == 403
-            else:
-                raise AssertionError("early shard commit")
-            for suffix in (".pt", ".json"):
-                link.put(out / (key + suffix), key + suffix)
-            continue
-        report = key + ".json"
-        for seed in main.SEEDS[i]:
-            try:
-                link.request(
-                    "result/" + report, (out / report).read_bytes(), attempts=1
-                )
-            except urllib.error.HTTPError as e:
-                assert e.code == 403
-            else:
-                raise AssertionError("accepted incomplete refits")
-            ck = key + f".{seed}.pt"
-            link.put(out / ck, ck)
-        link.put(out / report, report)
+        try:
+            link.request(
+                "result/" + key + ".json",
+                (out / (key + ".json")).read_bytes(),
+                attempts=1,
+            )
+        except urllib.error.HTTPError as e:
+            assert e.code == 403
+        else:
+            raise AssertionError("early shard commit")
+        for suffix in (".pt", ".json"):
+            link.put(out / (key + suffix), key + suffix)
     return snapshot
 
 
@@ -291,8 +166,6 @@ if __name__ == "__main__":
     assert __import__("shutil").disk_usage("/tmp").free > 16 * 2**30
     times, layer, err = smoke(torch.device("cuda"))
     snapshot = certify(out, main, link)
-    # The single synthetic job uses one journal for STOP, transfer and replay.
-    resume_probe(link, out, main.JOBS[0])
     assert link.request("stop_probe") == b"stop"
     assert not link.event(
         phase="preflight_pass",
@@ -304,8 +177,7 @@ if __name__ == "__main__":
         early_rejections=sum(map(len, main.SEEDS)),
         stop_probe=True,
         resume_roundtrip=True,
-        resumed_lstm=True,
-        replayed_shards=4,
+        replayed_shards=len(main.ENTRIES),
         smoke_ms=times,
         fft_error=err,
         MB_s=len(data) / 1e6 / seconds,

@@ -12,7 +12,7 @@ import time
 import zlib
 from pathlib import Path
 
-from link import Link, notify, sha
+from link import Link, notify
 
 OUT = Path("/app/output/results/overnight_v1")
 PLAN = json.loads(Path("manifest.json").read_text())
@@ -20,12 +20,17 @@ JOBS = [entry["job"] for entry in PLAN["entries"]]
 SEEDS = [entry["seeds"] for entry in PLAN["entries"]]
 ENTRIES = PLAN["entries"]
 assert [(j["suite"], j["task"], j["model"]) for j in JOBS] == [
-    ("lra6", "ListOps", "LSTM")
-] + [("lra6", "Retrieval", "GRU")] * 4
-assert SEEDS == [[23, 31, 43]] + [[7]] * 4
-assert [e["spec"]["name"] for e in ENTRIES[1:]] == [
-    f"c{i:02d}-s7-e40" for i in range(2, 6)
+    ("lra6", "Retrieval", "GRU")
+] * 5
+assert SEEDS == [[7]] * 5
+assert [e["spec"]["name"] for e in ENTRIES] == [
+    f"c{i:02d}-s7-e40" for i in (1, 3, 2, 5, 4)
 ]
+assert len(PLAN["inputs"]) == 7
+assert {v["task"] for v in PLAN["inputs"].values()} == {"Retrieval"}
+assert ENTRIES[0]["epoch"] in (20, 21)
+assert [e["epoch"] for e in ENTRIES[1:]] == [10, 8, 4, 3]
+assert all(len(e["restore"]) == 64 for e in ENTRIES)
 MAX_WORKERS = 4
 LIMIT_GIB = 32
 MIN_FREE_MIB = 53248
@@ -40,32 +45,22 @@ assert int(os.environ["LIMIT"]) == 36000
 STOP = OUT / "STOP"
 
 
-def stem(j):
-    return "/".join(j[k] for k in ("suite", "task", "model"))
-
-
 def output_key(i):
-    return (
-        stem(JOBS[0])
-        if not i
-        else "shards/lra6--Retrieval--GRU/" + ENTRIES[i]["spec"]["name"]
-    )
+    return "shards/lra6--Retrieval--GRU/" + ENTRIES[i]["spec"]["name"]
 
 
 def child(index, root):
     import torch
     from torch.optim.optimizer import register_optimizer_step_post_hook
 
-    from overnight.hpo import atomic, execute
-    from overnight.worker_daemon import result_path
+    from overnight.hpo import atomic
+    from shard import run
     from pre import gpu
 
     gpu()
     torch.cuda.set_per_process_memory_fraction(
         LIMIT_GIB * 2**30 / torch.cuda.get_device_properties(0).total_memory
     )
-    job = JOBS[index]
-    path = result_path(OUT, job)
     heartbeat = OUT / f"progress-{index}.json"
     steps = 0
     last = 0
@@ -88,52 +83,8 @@ def child(index, root):
             last = now
 
     register_optimizer_step_post_hook(progress)
-    from resume import Journal
-
     link = Link("main", sys.stdin.readline().strip())
-    if index:
-        from shard import run
-
-        run(ENTRIES[index], root, OUT, link, STOP.exists, START + 34200)
-        return
-    journal = Journal(
-        link, path, PLAN, job, lambda: STOP.exists() or time.time() - START >= 34200
-    )
-    if index == 0:
-        # Only the exact R2f ListOps generation is admissible.
-        if journal.state["current"] is None:
-            raise RuntimeError(f"missing mandatory resume state for {journal.name}")
-        partial = journal.state["current"]["partial"]
-        digest = sha(journal.path.read_bytes())
-        assert (
-            digest == "9edcb1473824e62e797e55849ec31c63f1fbff63139d2df326c83dc42f679d5f"
-        )
-        assert (
-            len(journal.state["completed"]),
-            partial["epoch"],
-            partial["offset"],
-        ) == (8, 28, 60224)
-        assert journal.state["current"]["signature"][1:] == (43, 31, 31, False)
-        notify(
-            link,
-            phase="restored",
-            completed=len(journal.state["completed"]),
-            job=journal.name,
-            epoch=partial["epoch"],
-            offset=partial["offset"],
-            sha256=digest,
-        )
-    report = execute(
-        job,
-        root,
-        path,
-        trial=journal,
-        compile_scan=job["model"] in ("TCN", "CNN1D", "iTransformer"),
-    )
-    assert report["test_access"] is False and report["status"] == "done", report.get(
-        "reason"
-    )
-    assert [r["seed"] for r in report["refits"]] == SEEDS[index]
+    run(ENTRIES[index], root, OUT, link, STOP.exists, START + 34200)
 
 
 def stage(task, root, link):
@@ -211,39 +162,18 @@ def supervise(root, link, pool):
             for i, proc in list(active.items()):
                 ret = proc.poll()
                 key = output_key(i)
-                if i and ret == 0:
+                if ret == 0:
                     for suffix in (".pt", ".json"):
                         name = key + suffix
                         digest = link.put(OUT / name, name)
                         sent.add(name)
                         if notify(link, phase="returned", file=name, sha=digest):
                             STOP.touch()
-                for suffix in (
-                    [] if i else [f".{seed}.pt" for seed in SEEDS[i]] + [".json"]
-                ):
-                    name = key + suffix
-                    file = OUT / name
-                    if name in sent or not file.exists():
-                        continue
-                    if suffix == ".json":
-                        if not all(key + f".{s}.pt" in sent for s in SEEDS[i]):
-                            continue
-                        if (
-                            ret != 0
-                            or json.loads(file.read_bytes())["status"] != "done"
-                        ):
-                            continue
-                    if suffix != ".json":
-                        assert file.stat().st_size > 0
-                    digest = link.put(file, name)
-                    sent.add(name)
-                    if notify(link, phase="returned", file=name, sha=digest):
-                        STOP.touch()
                 if ret is not None:
                     if ret == 0 and key + ".json" in sent:
                         done.append(i)
                     elif ret == 75:
-                        if not i or time.time() - START >= 34200:
+                        if time.time() - START >= 34200:
                             STOP.touch()
                         paused.append(i)
                     else:
@@ -259,11 +189,17 @@ def supervise(root, link, pool):
                         ):
                             STOP.touch()
                     del active[i]
-            if not active and (not pending or STOP.exists() or elapsed >= 34000):
+            # c04 took 9,843–9,873 seconds per full epoch in R2g. A deadline
+            # pause alone must not trigger a late start that cannot checkpoint.
+            # A completed or early-stopped trial always opens its slot.
+            defer = paused and not done and elapsed > 34200 - 9900
+            if not active and (
+                defer or not pending or STOP.exists() or elapsed >= 34000
+            ):
                 break
             elapsed = time.time() - START
             for i in list(pending):
-                if STOP.exists() or elapsed >= 34000:
+                if defer or STOP.exists() or elapsed >= 34000:
                     break
                 if JOBS[i]["task"] not in ready:
                     break
@@ -311,7 +247,7 @@ def supervise(root, link, pool):
         }
         (OUT / "summary.json").write_text(json.dumps(summary))
         link.event(**summary)
-        return int(bool(bad or (pending and not STOP.exists())))
+        return int(bool(bad or (pending and not (STOP.exists() or defer))))
     finally:
         if active or STOP.exists():
             STOP.touch()
