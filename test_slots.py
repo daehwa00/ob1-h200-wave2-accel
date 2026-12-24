@@ -40,7 +40,7 @@ class Slots(unittest.TestCase):
                 def poll(self):
                     if not exits and self.i != first:
                         return None
-                    if self.i != first and len(starts) == 4 and elapsed < 22100:
+                    if self.i != first and len(starts) == 4 and elapsed < 25000:
                         return None
                     exits.append(self.i)
                     return code if self.i == first or pause_all else 0
@@ -87,13 +87,13 @@ class Slots(unittest.TestCase):
         self.assertEqual(summary["paused"], [0])
         self.assertEqual(summary["returned"], 8)
 
-    def test_c04_margin_after_pause(self):
-        starts, summary = self.simulate(0, 75, 22090)
+    def test_c05_margin_after_pause(self):
+        starts, summary = self.simulate(0, 75, 24990)
         self.assertEqual(starts[4], (4, (0,)))
         self.assertEqual(summary["paused"], [0])
 
-    def test_c04_waits_when_only_late_pauses(self):
-        starts, summary = self.simulate(0, 75, 22110, pause_all=True)
+    def test_c05_waits_when_only_late_pauses(self):
+        starts, summary = self.simulate(0, 75, 25010, pause_all=True)
         self.assertEqual(len(starts), 4)
         self.assertEqual(summary["paused"], [0, 1, 2, 3])
         self.assertEqual(summary["pending"], [4, 0, 1, 2, 3])

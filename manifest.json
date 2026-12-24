@@ -37,8 +37,8 @@
         "previous": null,
         "final": false
       },
-      "restore": "f668adae883e11e9560b18163c0cb358d5b3c81dc0f941498cee23cde6301d19",
-      "epoch": 27
+      "restore": "595e7218324946cad1ae4a54a644af05273cf70b7076b67ce1f8f9587ff29571",
+      "epoch": 31
     },
     {
       "job": {
@@ -77,8 +77,8 @@
         "previous": null,
         "final": false
       },
-      "restore": "dc7703c20ca672bb5979d0d6eb34323bd9ac17a6a33698913047385451aa1d9f",
-      "epoch": 22
+      "restore": "581e9ddf4cf96ed08d7a3d117f250626e7118ea5575bdbd4c684a604cbd04b2f",
+      "epoch": 28
     },
     {
       "job": {
@@ -117,48 +117,8 @@
         "previous": null,
         "final": false
       },
-      "restore": "1b22ec49367beacc6bbf69fdaa779a74a1f4f43c9fae7764bb9832abd1a06a08",
-      "epoch": 18
-    },
-    {
-      "job": {
-        "wave": "A3",
-        "suite": "lra6",
-        "task": "Retrieval",
-        "model": "GRU",
-        "heavy": true,
-        "core": false,
-        "cluster": "hangang"
-      },
-      "seeds": [
-        7
-      ],
-      "spec": {
-        "job": {
-          "wave": "A3",
-          "suite": "lra6",
-          "task": "Retrieval",
-          "model": "GRU",
-          "heavy": true,
-          "core": false,
-          "cluster": "hangang"
-        },
-        "name": "c05-s7-e40",
-        "cfg": {
-          "d_model": 64,
-          "depth": 3,
-          "lr": 0.004952708782069002,
-          "weight_decay": 0.0,
-          "dropout": 0.0,
-          "grad_clip": 0.5
-        },
-        "seed": 7,
-        "limit": 40,
-        "previous": null,
-        "final": false
-      },
-      "restore": "3e434f8d0fad8155b6b11e439af7bb775c1b9453624b820ba8d58e3bbf3a0fc2",
-      "epoch": 9
+      "restore": "c0fade839c334242d5e78fd7cf62ae545cb65bf687d7de811694f718b785a84d",
+      "epoch": 23
     },
     {
       "job": {
@@ -199,6 +159,46 @@
       },
       "restore": "0816f2956432ae8507e1376f71a42ce44bd1ceeeb9323497e1c17d35334b9358",
       "epoch": 6
+    },
+    {
+      "job": {
+        "wave": "A3",
+        "suite": "lra6",
+        "task": "Retrieval",
+        "model": "GRU",
+        "heavy": true,
+        "core": false,
+        "cluster": "hangang"
+      },
+      "seeds": [
+        7
+      ],
+      "spec": {
+        "job": {
+          "wave": "A3",
+          "suite": "lra6",
+          "task": "Retrieval",
+          "model": "GRU",
+          "heavy": true,
+          "core": false,
+          "cluster": "hangang"
+        },
+        "name": "c05-s7-e40",
+        "cfg": {
+          "d_model": 64,
+          "depth": 3,
+          "lr": 0.004952708782069002,
+          "weight_decay": 0.0,
+          "dropout": 0.0,
+          "grad_clip": 0.5
+        },
+        "seed": 7,
+        "limit": 40,
+        "previous": null,
+        "final": false
+      },
+      "restore": "d0606e0f13e717d40a9ee5141b6d4b556e6fb11cb275400fb4c0e8d1d22f43d1",
+      "epoch": 13
     }
   ],
   "inputs": {
