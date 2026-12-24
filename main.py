@@ -24,11 +24,11 @@ assert [(j["suite"], j["task"], j["model"]) for j in JOBS] == [
 ] * 5
 assert SEEDS == [[7]] * 5
 assert [e["spec"]["name"] for e in ENTRIES] == [
-    f"c{i:02d}-s7-e40" for i in (1, 3, 2, 4, 5)
+    f"c{i:02d}-s7-e40" for i in (1, 3, 2, 5, 4)
 ]
 assert len(PLAN["inputs"]) == 7
 assert {v["task"] for v in PLAN["inputs"].values()} == {"Retrieval"}
-assert [e["epoch"] for e in ENTRIES] == [24, 16, 13, 3, 8]
+assert [e["epoch"] for e in ENTRIES] == [27, 22, 18, 9, 6]
 assert all(len(e["restore"]) == 64 for e in ENTRIES)
 MAX_WORKERS = 4
 LIMIT_GIB = 32
@@ -188,10 +188,10 @@ def supervise(root, link, pool):
                         ):
                             STOP.touch()
                     del active[i]
-            # c05 took 7,554–7,560 s per epoch in R2h. Reserve 1.2x. A deadline
+            # c04 took 9,990–10,036 s per epoch in R2i. Reserve 1.2x. A deadline
             # pause alone must not trigger a late start that cannot checkpoint.
             # A completed or early-stopped trial always opens its slot.
-            defer = paused and not done and elapsed > 34200 - 9100
+            defer = paused and not done and elapsed > 34200 - 12100
             if not active and (
                 defer or not pending or STOP.exists() or elapsed >= 34000
             ):
