@@ -96,6 +96,24 @@ def run(entry, root, out, link, stop, deadline, synthetic=False, device="cuda"):
             assert batch == 64 and not scan
             return super().begin(batch, scan)
 
+        def step(self, model, opt, best, epoch, offset, n, *args):
+            super().step(model, opt, best, epoch, offset, n, *args)
+            # A late final commit can admit c04 with less than one epoch left.
+            # At STOP retain the verified epoch boundary, never a partial GRU.
+            if (
+                not synthetic and name == "c04-s7-e40"
+                and epoch == entry["epoch"] + 1 and offset < n and stop()
+            ):
+                original = mid.read_bytes()
+                assert sha(original) == entry["restore"]
+                push(link, ident, original)
+                link.event(
+                    phase="shard_checkpoint", job=ident, epoch=entry["epoch"],
+                    offset=0, batch=64, sha256=entry["restore"], size=len(original),
+                    required=True, retained=True,
+                )
+                raise progress.Pause
+
         def end_epoch(self, model, opt, best, epoch, batch, scan):
             self.save(model, opt, best, epoch, batch, scan)
             must = (

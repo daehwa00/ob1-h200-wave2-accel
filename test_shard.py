@@ -2,6 +2,7 @@ import json, tempfile, unittest, torch
 from pathlib import Path
 from link import sha
 import shard
+from unittest.mock import patch, Mock
 
 
 class Transport:
@@ -32,6 +33,38 @@ class Transport:
 
 
 class TestShard(unittest.TestCase):
+    def test_late_slot_stop_retains_original_epoch(self):
+        entry = json.loads(Path("manifest.json").read_bytes())["entries"][-1]
+        self.assertEqual(entry["spec"]["name"], "c04-s7-e40")
+        link = Transport()
+        link.saved = b"initial epoch"
+        entry["restore"] = sha(link.saved)
+        data = Mock(cut=147086, y=range(165176))
+        data.config.return_value = {"paired": True}
+        state = {"epoch": 9, "opt": {"state": {0: {"step": torch.tensor(9 * 2299)}}}}
+
+        def run_epoch(*args, **kwargs):
+            progress = shard.train.Progress.__new__(shard.train.Progress)
+            progress.step(None, None, None, 10, 64, 147086)
+            self.fail("missed STOP")
+
+        with (
+            tempfile.TemporaryDirectory() as d,
+            patch.object(shard.h, "load", return_value=data),
+            patch.object(shard, "validate", return_value=state),
+            patch.object(shard.train, "train", side_effect=run_epoch),
+            patch.object(shard.progress.Progress, "step"),
+            patch.object(link, "event", wraps=link.event) as event,
+            self.assertRaises(SystemExit) as result,
+        ):
+            shard.run(entry, None, Path(d), link, lambda: True, 0, device="cpu")
+        self.assertEqual(result.exception.code, 75)
+        self.assertEqual(link.saved, b"initial epoch")
+        self.assertEqual(link.epochs, [9])
+        receipt = event.call_args.kwargs
+        self.assertTrue(receipt["required"] and receipt["retained"])
+        self.assertEqual(receipt["sha256"], entry["restore"])
+
     def test_protocol(self):
         torch.set_num_threads(1)
         entries = json.loads(Path("manifest.json").read_bytes())["entries"]
