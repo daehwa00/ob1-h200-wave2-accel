@@ -87,7 +87,7 @@ class TestRelay(unittest.TestCase):
             list(self.saved),
             [
                 "result/" + main.output_key(i) + ext
-                for i in range(5)
+                for i in range(4)
                 for ext in (".pt", ".json")
             ],
         )

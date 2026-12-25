@@ -37,48 +37,8 @@
         "previous": null,
         "final": false
       },
-      "restore": "63240b5cf2ebde00eefba4b09c1ce1ceeff2c30818b1f996efb30dd69b68bd7f",
-      "epoch": 35
-    },
-    {
-      "job": {
-        "wave": "A3",
-        "suite": "lra6",
-        "task": "Retrieval",
-        "model": "GRU",
-        "heavy": true,
-        "core": false,
-        "cluster": "hangang"
-      },
-      "seeds": [
-        7
-      ],
-      "spec": {
-        "job": {
-          "wave": "A3",
-          "suite": "lra6",
-          "task": "Retrieval",
-          "model": "GRU",
-          "heavy": true,
-          "core": false,
-          "cluster": "hangang"
-        },
-        "name": "c03-s7-e40",
-        "cfg": {
-          "d_model": 64,
-          "depth": 2,
-          "lr": 0.00415241727533537,
-          "weight_decay": 0.0,
-          "dropout": 0.1,
-          "grad_clip": 2.0
-        },
-        "seed": 7,
-        "limit": 40,
-        "previous": null,
-        "final": false
-      },
-      "restore": "a873ff854922ab92774a566df6a9965763e05ce0817f58ea07f43230985258e9",
-      "epoch": 34
+      "restore": "75b522e396b4393b8187de5f4a7e671518ab2faba0ab65440f7463697dd0dba9",
+      "epoch": 38
     },
     {
       "job": {
@@ -117,8 +77,8 @@
         "previous": null,
         "final": false
       },
-      "restore": "02f1d72c5923ebd8c60d9ed9a74b30e9cf54258192c3bfa0d4d26a769791e449",
-      "epoch": 28
+      "restore": "61c1b8fac426035bc2e5c81730968988b453d356570a845f4830df6a9359dfdb",
+      "epoch": 33
     },
     {
       "job": {
@@ -157,8 +117,8 @@
         "previous": null,
         "final": false
       },
-      "restore": "d0606e0f13e717d40a9ee5141b6d4b556e6fb11cb275400fb4c0e8d1d22f43d1",
-      "epoch": 13
+      "restore": "c3710f9808ba40e425cfb98451a0b8fb73df63e1bc36ed201b68d0188856a6bb",
+      "epoch": 17
     },
     {
       "job": {
@@ -197,8 +157,8 @@
         "previous": null,
         "final": false
       },
-      "restore": "93561e5005689661d5cea2c2bc86909c46d4a9ef04938fec3d78323ab2c2f623",
-      "epoch": 9
+      "restore": "a49087f1029fd09342ed5115909ac9619169d547d8cd05455f510fbdb5f67f86",
+      "epoch": 10
     }
   ],
   "inputs": {

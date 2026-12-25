@@ -1,8 +1,7 @@
-"""Rolling admission, STOP and checkpoint-before-commit ordering."""
+"""Rolling admission, STOP and checkpoint-before-commit ordering for 4 immediate workers."""
 
 import concurrent.futures
 import io
-import json
 import os
 import tempfile
 import time
@@ -40,8 +39,6 @@ class Slots(unittest.TestCase):
                 def poll(self):
                     if not exits and self.i != first:
                         return None
-                    if self.i != first and len(starts) == 4 and elapsed < 22200:
-                        return None
                     exits.append(self.i)
                     return code if self.i == first or pause_all else 0
 
@@ -62,7 +59,7 @@ class Slots(unittest.TestCase):
             ):
                 self.assertEqual(main.supervise(root, Link(), pool), 0)
             if elapsed < 34200:
-                self.assertEqual(starts[:4], [(i, ()) for i in range(4)])
+                self.assertEqual(starts, [(i, ()) for i in range(4)])
             self.assertEqual(
                 receipts,
                 [
@@ -74,29 +71,24 @@ class Slots(unittest.TestCase):
             )
             return starts, events[-1]
 
-    def test_any_completed_trial_frees_slot(self):
+    def test_all_four_complete(self):
         for first in range(4):
             starts, summary = self.simulate(first, 0, 1200)
-            self.assertEqual(starts[4], (4, (first,)))
+            self.assertEqual(len(starts), 4)
             self.assertEqual(summary["phase"], "complete")
-            self.assertEqual(summary["returned"], 10)
+            self.assertEqual(summary["returned"], 8)
 
-    def test_pause_with_time_left(self):
+    def test_one_paused_three_complete(self):
         starts, summary = self.simulate(0, 75, 21000)
-        self.assertEqual(starts[4], (4, (0,)))
+        self.assertEqual(len(starts), 4)
         self.assertEqual(summary["paused"], [0])
-        self.assertEqual(summary["returned"], 8)
+        self.assertEqual(summary["returned"], 6)
 
-    def test_c04_margin_after_pause(self):
-        starts, summary = self.simulate(0, 75, 22190)
-        self.assertEqual(starts[4], (4, (0,)))
-        self.assertEqual(summary["paused"], [0])
-
-    def test_c04_waits_when_only_late_pauses(self):
+    def test_all_pause(self):
         starts, summary = self.simulate(0, 75, 22210, pause_all=True)
         self.assertEqual(len(starts), 4)
         self.assertEqual(summary["paused"], [0, 1, 2, 3])
-        self.assertEqual(summary["pending"], [4, 0, 1, 2, 3])
+        self.assertEqual(summary["pending"], [0, 1, 2, 3])
         self.assertEqual(summary["returned"], 0)
 
     def test_graceful_stop(self):

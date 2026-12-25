@@ -41,11 +41,11 @@ class TestShard(unittest.TestCase):
         entry["restore"] = sha(link.saved)
         data = Mock(cut=147086, y=range(165176))
         data.config.return_value = {"paired": True}
-        state = {"epoch": 9, "opt": {"state": {0: {"step": torch.tensor(9 * 2299)}}}}
+        state = {"epoch": 10, "opt": {"state": {0: {"step": torch.tensor(10 * 2299)}}}}
 
         def run_epoch(*args, **kwargs):
             progress = shard.train.Progress.__new__(shard.train.Progress)
-            progress.step(None, None, None, 10, 64, 147086)
+            progress.step(None, None, None, 11, 64, 147086)
             self.fail("missed STOP")
 
         with (
@@ -60,7 +60,7 @@ class TestShard(unittest.TestCase):
             shard.run(entry, None, Path(d), link, lambda: True, 0, device="cpu")
         self.assertEqual(result.exception.code, 75)
         self.assertEqual(link.saved, b"initial epoch")
-        self.assertEqual(link.epochs, [9])
+        self.assertEqual(link.epochs, [10])
         receipt = event.call_args.kwargs
         self.assertTrue(receipt["required"] and receipt["retained"])
         self.assertEqual(receipt["sha256"], entry["restore"])
