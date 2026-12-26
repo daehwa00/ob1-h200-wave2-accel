@@ -1,4 +1,4 @@
-"""Rolling admission, STOP and checkpoint-before-commit ordering for 4 immediate workers."""
+"""Rolling admission, STOP and checkpoint-before-commit ordering for 2 immediate workers."""
 
 import concurrent.futures
 import io
@@ -59,7 +59,7 @@ class Slots(unittest.TestCase):
             ):
                 self.assertEqual(main.supervise(root, Link(), pool), 0)
             if elapsed < 34200:
-                self.assertEqual(starts, [(i, ()) for i in range(4)])
+                self.assertEqual(starts, [(i, ()) for i in range(2)])
             self.assertEqual(
                 receipts,
                 [
@@ -71,24 +71,24 @@ class Slots(unittest.TestCase):
             )
             return starts, events[-1]
 
-    def test_all_four_complete(self):
-        for first in range(4):
+    def test_both_complete(self):
+        for first in range(2):
             starts, summary = self.simulate(first, 0, 1200)
-            self.assertEqual(len(starts), 4)
+            self.assertEqual(len(starts), 2)
             self.assertEqual(summary["phase"], "complete")
-            self.assertEqual(summary["returned"], 8)
+            self.assertEqual(summary["returned"], 4)
 
-    def test_one_paused_three_complete(self):
+    def test_one_paused_one_complete(self):
         starts, summary = self.simulate(0, 75, 21000)
-        self.assertEqual(len(starts), 4)
+        self.assertEqual(len(starts), 2)
         self.assertEqual(summary["paused"], [0])
-        self.assertEqual(summary["returned"], 6)
+        self.assertEqual(summary["returned"], 2)
 
     def test_all_pause(self):
         starts, summary = self.simulate(0, 75, 22210, pause_all=True)
-        self.assertEqual(len(starts), 4)
-        self.assertEqual(summary["paused"], [0, 1, 2, 3])
-        self.assertEqual(summary["pending"], [0, 1, 2, 3])
+        self.assertEqual(len(starts), 2)
+        self.assertEqual(summary["paused"], [0, 1])
+        self.assertEqual(summary["pending"], [0, 1])
         self.assertEqual(summary["returned"], 0)
 
     def test_graceful_stop(self):

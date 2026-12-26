@@ -23,86 +23,6 @@
           "core": false,
           "cluster": "hangang"
         },
-        "name": "c01-s7-e40",
-        "cfg": {
-          "d_model": 32,
-          "depth": 4,
-          "lr": 0.0005356089979683216,
-          "weight_decay": 0.001,
-          "dropout": 0.1,
-          "grad_clip": 0.5
-        },
-        "seed": 7,
-        "limit": 40,
-        "previous": null,
-        "final": false
-      },
-      "restore": "75b522e396b4393b8187de5f4a7e671518ab2faba0ab65440f7463697dd0dba9",
-      "epoch": 38
-    },
-    {
-      "job": {
-        "wave": "A3",
-        "suite": "lra6",
-        "task": "Retrieval",
-        "model": "GRU",
-        "heavy": true,
-        "core": false,
-        "cluster": "hangang"
-      },
-      "seeds": [
-        7
-      ],
-      "spec": {
-        "job": {
-          "wave": "A3",
-          "suite": "lra6",
-          "task": "Retrieval",
-          "model": "GRU",
-          "heavy": true,
-          "core": false,
-          "cluster": "hangang"
-        },
-        "name": "c02-s7-e40",
-        "cfg": {
-          "d_model": 32,
-          "depth": 3,
-          "lr": 0.004952708782069002,
-          "weight_decay": 0.0,
-          "dropout": 0.0,
-          "grad_clip": 0.5
-        },
-        "seed": 7,
-        "limit": 40,
-        "previous": null,
-        "final": false
-      },
-      "restore": "61c1b8fac426035bc2e5c81730968988b453d356570a845f4830df6a9359dfdb",
-      "epoch": 33
-    },
-    {
-      "job": {
-        "wave": "A3",
-        "suite": "lra6",
-        "task": "Retrieval",
-        "model": "GRU",
-        "heavy": true,
-        "core": false,
-        "cluster": "hangang"
-      },
-      "seeds": [
-        7
-      ],
-      "spec": {
-        "job": {
-          "wave": "A3",
-          "suite": "lra6",
-          "task": "Retrieval",
-          "model": "GRU",
-          "heavy": true,
-          "core": false,
-          "cluster": "hangang"
-        },
         "name": "c05-s7-e40",
         "cfg": {
           "d_model": 64,
@@ -117,8 +37,8 @@
         "previous": null,
         "final": false
       },
-      "restore": "c3710f9808ba40e425cfb98451a0b8fb73df63e1bc36ed201b68d0188856a6bb",
-      "epoch": 17
+      "restore": "a6c6d5c7c740df923fffa0f11236528200455329bfae3743f4e6d75c6c4f2e06",
+      "epoch": 22
     },
     {
       "job": {
@@ -157,8 +77,8 @@
         "previous": null,
         "final": false
       },
-      "restore": "a49087f1029fd09342ed5115909ac9619169d547d8cd05455f510fbdb5f67f86",
-      "epoch": 10
+      "restore": "2c9ed18bcc768e9169cebca6337b793f5bfe4b1184ec59555d8bf30460d6e264",
+      "epoch": 13
     }
   ],
   "inputs": {

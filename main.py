@@ -21,16 +21,16 @@ SEEDS = [entry["seeds"] for entry in PLAN["entries"]]
 ENTRIES = PLAN["entries"]
 assert [(j["suite"], j["task"], j["model"]) for j in JOBS] == [
     ("lra6", "Retrieval", "GRU")
-] * 4
-assert SEEDS == [[7]] * 4
+] * 2
+assert SEEDS == [[7]] * 2
 assert [e["spec"]["name"] for e in ENTRIES] == [
-    f"c{i:02d}-s7-e40" for i in (1, 2, 5, 4)
+    f"c{i:02d}-s7-e40" for i in (5, 4)
 ]
 assert len(PLAN["inputs"]) == 7
 assert {v["task"] for v in PLAN["inputs"].values()} == {"Retrieval"}
-assert [e["epoch"] for e in ENTRIES] == [38, 33, 17, 10]
+assert [e["epoch"] for e in ENTRIES] == [22, 13]
 assert all(len(e["restore"]) == 64 for e in ENTRIES)
-MAX_WORKERS = 4
+MAX_WORKERS = 2
 LIMIT_GIB = 32
 MIN_FREE_MIB = 53248
 
