@@ -28,7 +28,7 @@ assert [e["spec"]["name"] for e in ENTRIES] == [
 ]
 assert len(PLAN["inputs"]) == 7
 assert {v["task"] for v in PLAN["inputs"].values()} == {"Retrieval"}
-assert [e["epoch"] for e in ENTRIES] == [22, 13]
+assert [e["epoch"] for e in ENTRIES] == [30, 19]
 assert all(len(e["restore"]) == 64 for e in ENTRIES)
 MAX_WORKERS = 2
 LIMIT_GIB = 32
