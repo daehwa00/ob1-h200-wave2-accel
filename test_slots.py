@@ -1,4 +1,4 @@
-"""Rolling admission, STOP and checkpoint-before-commit ordering for 2 immediate workers."""
+"""Rolling admission, STOP and checkpoint-before-commit ordering for 1 immediate worker."""
 
 import concurrent.futures
 import io
@@ -14,7 +14,7 @@ with patch.dict(os.environ, START=str(int(time.time())), LIMIT="36000"):
 
 
 class Slots(unittest.TestCase):
-    def simulate(self, first, code, elapsed, pause_all=False):
+    def simulate(self, code, elapsed):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             starts, exits, receipts, events = [], [], [], []
@@ -37,10 +37,8 @@ class Slots(unittest.TestCase):
                     self.stdin = io.BytesIO()
 
                 def poll(self):
-                    if not exits and self.i != first:
-                        return None
                     exits.append(self.i)
-                    return code if self.i == first or pause_all else 0
+                    return code
 
             with (
                 patch.object(main, "OUT", root),
@@ -59,39 +57,34 @@ class Slots(unittest.TestCase):
             ):
                 self.assertEqual(main.supervise(root, Link(), pool), 0)
             if elapsed < 34200:
-                self.assertEqual(starts, [(i, ()) for i in range(2)])
+                self.assertEqual(starts, [(0, ())])
             self.assertEqual(
                 receipts,
                 [
                     main.output_key(i) + s
                     for i in exits
-                    if (i != first and not pause_all) or code == 0
+                    if code == 0
                     for s in (".pt", ".json")
                 ],
             )
             return starts, events[-1]
 
-    def test_both_complete(self):
-        for first in range(2):
-            starts, summary = self.simulate(first, 0, 1200)
-            self.assertEqual(len(starts), 2)
-            self.assertEqual(summary["phase"], "complete")
-            self.assertEqual(summary["returned"], 4)
-
-    def test_one_paused_one_complete(self):
-        starts, summary = self.simulate(0, 75, 21000)
-        self.assertEqual(len(starts), 2)
-        self.assertEqual(summary["paused"], [0])
+    def test_complete(self):
+        starts, summary = self.simulate(0, 1200)
+        self.assertEqual(len(starts), 1)
+        self.assertEqual(summary["phase"], "complete")
+        self.assertEqual(summary["done"], [0])
         self.assertEqual(summary["returned"], 2)
 
-    def test_all_pause(self):
-        starts, summary = self.simulate(0, 75, 22210, pause_all=True)
-        self.assertEqual(len(starts), 2)
-        self.assertEqual(summary["paused"], [0, 1])
-        self.assertEqual(summary["pending"], [0, 1])
+    def test_paused(self):
+        starts, summary = self.simulate(75, 22210)
+        self.assertEqual(len(starts), 1)
+        self.assertEqual(summary["paused"], [0])
+        self.assertEqual(summary["pending"], [0])
         self.assertEqual(summary["returned"], 0)
 
     def test_graceful_stop(self):
-        starts, summary = self.simulate(0, 75, 34200)
+        starts, summary = self.simulate(75, 34200)
         self.assertEqual(len(starts), 0)
         self.assertEqual(summary["phase"], "stopped")
+        self.assertEqual(summary["pending"], [0])

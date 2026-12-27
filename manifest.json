@@ -23,46 +23,6 @@
           "core": false,
           "cluster": "hangang"
         },
-        "name": "c05-s7-e40",
-        "cfg": {
-          "d_model": 64,
-          "depth": 3,
-          "lr": 0.004952708782069002,
-          "weight_decay": 0.0,
-          "dropout": 0.0,
-          "grad_clip": 0.5
-        },
-        "seed": 7,
-        "limit": 40,
-        "previous": null,
-        "final": false
-      },
-      "restore": "22594ec33d4ddb909eb28c967186bef3d280e7496b62e1ba4593420276df6e25",
-      "epoch": 38
-    },
-    {
-      "job": {
-        "wave": "A3",
-        "suite": "lra6",
-        "task": "Retrieval",
-        "model": "GRU",
-        "heavy": true,
-        "core": false,
-        "cluster": "hangang"
-      },
-      "seeds": [
-        7
-      ],
-      "spec": {
-        "job": {
-          "wave": "A3",
-          "suite": "lra6",
-          "task": "Retrieval",
-          "model": "GRU",
-          "heavy": true,
-          "core": false,
-          "cluster": "hangang"
-        },
         "name": "c04-s7-e40",
         "cfg": {
           "d_model": 64,
@@ -77,8 +37,8 @@
         "previous": null,
         "final": false
       },
-      "restore": "4f9be8d297c0da03926bd1dec73a165b0f48e78f612b82bc30d7454750523311",
-      "epoch": 25
+      "restore": "35b2167ce5a8fb6e1441d926756a272d0b18124267501fd60c26ee50d4e3a875",
+      "epoch": 35
     }
   ],
   "inputs": {
