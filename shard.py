@@ -1,6 +1,5 @@
-"""Transport adapter around the unmodified R3 planner, trial and trainer for R2r 3-seed refits."""
+"""Transport adapter around the unmodified R3 planner, trial and trainer for R2s 3-seed refits (ep 8->36)."""
 
-import io
 import os
 import sys
 from pathlib import Path
@@ -21,6 +20,7 @@ WINNER_CFG = {
 }
 REFIT_SEEDS = (23, 31, 43)
 REFIT_LIMIT = 36
+RESUME_EPOCH = 8
 
 
 def _check_refit_spec(spec):
@@ -96,7 +96,11 @@ def run(entry, root, out, link, stop, deadline, synthetic=False, device="cuda"):
     ident = key + "--" + name
     assert job == spec["job"]
     _check_refit_spec(spec)
-    assert entry["restore"] is None and entry["epoch"] == 0
+    assert (
+        isinstance(entry["restore"], str)
+        and len(entry["restore"]) == 64
+        and entry["epoch"] == RESUME_EPOCH
+    )
     assert entry["seeds"] == [seed]
     directory = out / "shards" / key
     directory.mkdir(parents=True, exist_ok=True)
@@ -131,16 +135,18 @@ def run(entry, root, out, link, stop, deadline, synthetic=False, device="cuda"):
             state = validate(spec, data.config(), mid, True)
             assert device == "cpu" or state["cuda"] is not None
             epoch = state["epoch"]
-            assert all(
-                v["step"].item() == epoch * steps_per_epoch
-                for v in state["opt"]["state"].values()
-            )
+            if not synthetic:
+                assert epoch == entry["epoch"] == RESUME_EPOCH
+                assert all(
+                    v["step"].item() == epoch * steps_per_epoch
+                    for v in state["opt"]["state"].values()
+                )
         assert not link.event(
             phase="shard_restore", job=ident, epoch=epoch, sha256=expected, batch=64
         )
         return epoch
 
-    restore(None)
+    restore(None if synthetic else entry["restore"])
 
     class Remote(progress.Progress):
         def __init__(self, *args):
@@ -150,6 +156,32 @@ def run(entry, root, out, link, stop, deadline, synthetic=False, device="cuda"):
         def begin(self, batch, scan):
             assert batch == 64 and not scan
             return super().begin(batch, scan)
+
+        def step(self, model, opt, best, epoch, offset, n, *args):
+            super().step(model, opt, best, epoch, offset, n, *args)
+            # If STOP hits during the very first resumed epoch, keep the verified
+            # epoch-8 boundary rather than discarding progress or saving a partial GRU.
+            if (
+                not synthetic
+                and epoch == entry["epoch"] + 1
+                and offset < n
+                and stop()
+            ):
+                original = mid.read_bytes()
+                assert sha(original) == entry["restore"]
+                push(link, ident, original)
+                link.event(
+                    phase="shard_checkpoint",
+                    job=ident,
+                    epoch=entry["epoch"],
+                    offset=0,
+                    batch=64,
+                    sha256=entry["restore"],
+                    size=len(original),
+                    required=True,
+                    retained=True,
+                )
+                raise progress.Pause
 
         def end_epoch(self, model, opt, best, epoch, batch, scan):
             self.save(model, opt, best, epoch, batch, scan)
