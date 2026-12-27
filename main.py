@@ -1,4 +1,4 @@
-"""Run pinned, development-only Wave 2 jobs with isolated CUDA processes."""
+"""Run pinned, development-only Wave 2 R2r Retrieval GRU 3-seed refits with isolated CUDA processes."""
 
 import concurrent.futures
 import hashlib
@@ -21,16 +21,22 @@ SEEDS = [entry["seeds"] for entry in PLAN["entries"]]
 ENTRIES = PLAN["entries"]
 assert [(j["suite"], j["task"], j["model"]) for j in JOBS] == [
     ("lra6", "Retrieval", "GRU")
-]
-assert SEEDS == [[7]]
-assert [e["spec"]["name"] for e in ENTRIES] == ["c04-s7-e40"]
+] * 3
+assert SEEDS == [[23], [31], [43]]
+assert [e["spec"]["name"] for e in ENTRIES] == ["refit-23", "refit-31", "refit-43"]
+assert all(
+    e["spec"]["final"] is True
+    and e["spec"]["limit"] == 36
+    and e["spec"]["previous"] is None
+    and e["restore"] is None
+    and e["epoch"] == 0
+    for e in ENTRIES
+)
 assert len(PLAN["inputs"]) == 7
 assert {v["task"] for v in PLAN["inputs"].values()} == {"Retrieval"}
-assert [e["epoch"] for e in ENTRIES] == [35]
-assert all(len(e["restore"]) == 64 for e in ENTRIES)
-MAX_WORKERS = 1
+MAX_WORKERS = 3
 LIMIT_GIB = 32
-MIN_FREE_MIB = 53248
+MIN_FREE_MIB = 40960
 
 
 def admit(active, free_mib):
@@ -186,10 +192,8 @@ def supervise(root, link, pool):
                         ):
                             STOP.touch()
                     del active[i]
-            # c04 took 9,996–9,999 s per epoch in R2k. Reserve 1.2x. A deadline
-            # pause alone must not trigger a late start that cannot checkpoint.
-            # A completed or early-stopped trial always opens its slot.
-            defer = paused and not done and elapsed > 34200 - 12000
+            # Avoid restarting a paused refit worker with less than one epoch budget left.
+            defer = paused and not done and elapsed > 34200 - 6000
             if not active and (
                 defer or not pending or STOP.exists() or elapsed >= 34000
             ):

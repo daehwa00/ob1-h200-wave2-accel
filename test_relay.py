@@ -1,22 +1,16 @@
-"""Offline regression tests for supervisor and journal relay outages."""
-
 import concurrent.futures
 import http.client
 import io
 import json
-import os
 import tempfile
-import time
 import unittest
 import urllib.error
 from pathlib import Path
 from unittest.mock import patch
 
+import main
 from link import Link, sha
 from resume import Journal
-
-with patch.dict(os.environ, START=str(int(time.time())), LIMIT="36000"):
-    import main
 
 
 class Response(io.BytesIO):
@@ -58,8 +52,9 @@ class TestRelay(unittest.TestCase):
 
     def run_supervisor(self, failures):
         self.failures["heartbeat"] = failures
-        self.failures["result/" + main.output_key(0) + ".pt"] = [TimeoutError()]
-        self.failures["result/" + main.output_key(0) + ".json"] = [TimeoutError()]
+        for i in range(3):
+            self.failures["result/" + main.output_key(i) + ".pt"] = [TimeoutError()]
+            self.failures["result/" + main.output_key(i) + ".json"] = [TimeoutError()]
 
         def spawn(args, **kw):
             i = int(args[-2])
@@ -87,7 +82,7 @@ class TestRelay(unittest.TestCase):
             list(self.saved),
             [
                 "result/" + main.output_key(i) + ext
-                for i in range(1)
+                for i in range(3)
                 for ext in (".pt", ".json")
             ],
         )

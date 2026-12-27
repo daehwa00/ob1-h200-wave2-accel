@@ -1,4 +1,4 @@
-"""Rolling admission, STOP and checkpoint-before-commit ordering for 1 immediate worker."""
+"""Rolling admission, STOP and checkpoint-before-commit ordering for 3 concurrent refit workers."""
 
 import concurrent.futures
 import io
@@ -14,7 +14,7 @@ with patch.dict(os.environ, START=str(int(time.time())), LIMIT="36000"):
 
 
 class Slots(unittest.TestCase):
-    def simulate(self, code, elapsed):
+    def simulate(self, code, elapsed, pause_all=True):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             starts, exits, receipts, events = [], [], [], []
@@ -33,12 +33,14 @@ class Slots(unittest.TestCase):
             class Child:
                 def __init__(self, args, **kw):
                     self.i = int(args[-2])
-                    starts.append((self.i, tuple(exits)))
+                    starts.append(self.i)
                     self.stdin = io.BytesIO()
 
                 def poll(self):
+                    if len(starts) < 3:
+                        return None
                     exits.append(self.i)
-                    return code
+                    return code if pause_all or self.i == 0 else 0
 
             with (
                 patch.object(main, "OUT", root),
@@ -56,35 +58,37 @@ class Slots(unittest.TestCase):
                 concurrent.futures.ThreadPoolExecutor(4) as pool,
             ):
                 self.assertEqual(main.supervise(root, Link(), pool), 0)
-            if elapsed < 34200:
-                self.assertEqual(starts, [(0, ())])
-            self.assertEqual(
-                receipts,
-                [
-                    main.output_key(i) + s
-                    for i in exits
-                    if code == 0
-                    for s in (".pt", ".json")
-                ],
-            )
-            return starts, events[-1]
+            return starts, exits, receipts, events[-1]
 
-    def test_complete(self):
-        starts, summary = self.simulate(0, 1200)
-        self.assertEqual(len(starts), 1)
-        self.assertEqual(summary["phase"], "complete")
-        self.assertEqual(summary["done"], [0])
-        self.assertEqual(summary["returned"], 2)
+    def test_admission_bounds(self):
+        self.assertTrue(main.admit(0, 40960))
+        self.assertTrue(main.admit(2, 40960))
+        self.assertFalse(main.admit(3, 130000))
+        self.assertFalse(main.admit(0, 40959))
 
-    def test_paused(self):
-        starts, summary = self.simulate(75, 22210)
-        self.assertEqual(len(starts), 1)
-        self.assertEqual(summary["paused"], [0])
-        self.assertEqual(summary["pending"], [0])
-        self.assertEqual(summary["returned"], 0)
+    def test_three_simultaneous_complete(self):
+        starts, exits, receipts, final = self.simulate(0, 100, pause_all=False)
+        self.assertEqual(starts, [0, 1, 2])
+        self.assertEqual(len(receipts), 6)
+        self.assertEqual(final["phase"], "complete")
+        self.assertEqual(sorted(final["done"]), [0, 1, 2])
+        self.assertEqual(final["paused"], [])
 
-    def test_graceful_stop(self):
-        starts, summary = self.simulate(75, 34200)
-        self.assertEqual(len(starts), 0)
-        self.assertEqual(summary["phase"], "stopped")
-        self.assertEqual(summary["pending"], [0])
+    def test_stop_before_start_defers_all_three(self):
+        starts, exits, receipts, final = self.simulate(75, 34201, pause_all=True)
+        self.assertEqual(starts, [])
+        self.assertEqual(receipts, [])
+        self.assertEqual(final["phase"], "stopped")
+        self.assertEqual(sorted(final["pending"]), [0, 1, 2])
+        self.assertEqual(final["done"], [])
+
+    def test_late_pause_defers(self):
+        starts, exits, receipts, final = self.simulate(75, 29000, pause_all=True)
+        self.assertEqual(starts, [0, 1, 2])
+        self.assertEqual(receipts, [])
+        self.assertEqual(final["phase"], "stopped")
+        self.assertEqual(sorted(final["paused"]), [0, 1, 2])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -11,7 +11,7 @@
         "cluster": "hangang"
       },
       "seeds": [
-        7
+        23
       ],
       "spec": {
         "job": {
@@ -23,22 +23,102 @@
           "core": false,
           "cluster": "hangang"
         },
-        "name": "c04-s7-e40",
+        "name": "refit-23",
         "cfg": {
           "d_model": 64,
-          "depth": 4,
-          "lr": 0.0005356089979683216,
-          "weight_decay": 0.001,
+          "depth": 2,
+          "lr": 0.00415241727533537,
+          "weight_decay": 0.0,
           "dropout": 0.1,
-          "grad_clip": 0.5
+          "grad_clip": 2.0
         },
-        "seed": 7,
-        "limit": 40,
+        "seed": 23,
+        "limit": 36,
         "previous": null,
-        "final": false
+        "final": true
       },
-      "restore": "35b2167ce5a8fb6e1441d926756a272d0b18124267501fd60c26ee50d4e3a875",
-      "epoch": 35
+      "restore": null,
+      "epoch": 0
+    },
+    {
+      "job": {
+        "wave": "A3",
+        "suite": "lra6",
+        "task": "Retrieval",
+        "model": "GRU",
+        "heavy": true,
+        "core": false,
+        "cluster": "hangang"
+      },
+      "seeds": [
+        31
+      ],
+      "spec": {
+        "job": {
+          "wave": "A3",
+          "suite": "lra6",
+          "task": "Retrieval",
+          "model": "GRU",
+          "heavy": true,
+          "core": false,
+          "cluster": "hangang"
+        },
+        "name": "refit-31",
+        "cfg": {
+          "d_model": 64,
+          "depth": 2,
+          "lr": 0.00415241727533537,
+          "weight_decay": 0.0,
+          "dropout": 0.1,
+          "grad_clip": 2.0
+        },
+        "seed": 31,
+        "limit": 36,
+        "previous": null,
+        "final": true
+      },
+      "restore": null,
+      "epoch": 0
+    },
+    {
+      "job": {
+        "wave": "A3",
+        "suite": "lra6",
+        "task": "Retrieval",
+        "model": "GRU",
+        "heavy": true,
+        "core": false,
+        "cluster": "hangang"
+      },
+      "seeds": [
+        43
+      ],
+      "spec": {
+        "job": {
+          "wave": "A3",
+          "suite": "lra6",
+          "task": "Retrieval",
+          "model": "GRU",
+          "heavy": true,
+          "core": false,
+          "cluster": "hangang"
+        },
+        "name": "refit-43",
+        "cfg": {
+          "d_model": 64,
+          "depth": 2,
+          "lr": 0.00415241727533537,
+          "weight_decay": 0.0,
+          "dropout": 0.1,
+          "grad_clip": 2.0
+        },
+        "seed": 43,
+        "limit": 36,
+        "previous": null,
+        "final": true
+      },
+      "restore": null,
+      "epoch": 0
     }
   ],
   "inputs": {

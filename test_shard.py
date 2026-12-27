@@ -2,7 +2,6 @@ import json, tempfile, unittest, torch
 from pathlib import Path
 from link import sha
 import shard
-from unittest.mock import patch, Mock
 
 
 class Transport:
@@ -33,41 +32,10 @@ class Transport:
 
 
 class TestShard(unittest.TestCase):
-    def test_late_slot_stop_retains_original_epoch(self):
-        entry = json.loads(Path("manifest.json").read_bytes())["entries"][-1]
-        self.assertEqual(entry["spec"]["name"], "c04-s7-e40")
-        link = Transport()
-        link.saved = b"initial epoch"
-        entry["restore"] = sha(link.saved)
-        data = Mock(cut=147086, y=range(165176))
-        data.config.return_value = {"paired": True}
-        state = {"epoch": 35, "opt": {"state": {0: {"step": torch.tensor(35 * 2299)}}}}
-
-        def run_epoch(*args, **kwargs):
-            progress = shard.train.Progress.__new__(shard.train.Progress)
-            progress.step(None, None, None, 36, 64, 147086)
-            self.fail("missed STOP")
-
-        with (
-            tempfile.TemporaryDirectory() as d,
-            patch.object(shard.h, "load", return_value=data),
-            patch.object(shard, "validate", return_value=state),
-            patch.object(shard.train, "train", side_effect=run_epoch),
-            patch.object(shard.progress.Progress, "step"),
-            patch.object(link, "event", wraps=link.event) as event,
-            self.assertRaises(SystemExit) as result,
-        ):
-            shard.run(entry, None, Path(d), link, lambda: True, 0, device="cpu")
-        self.assertEqual(result.exception.code, 75)
-        self.assertEqual(link.saved, b"initial epoch")
-        self.assertEqual(link.epochs, [35])
-        receipt = event.call_args.kwargs
-        self.assertTrue(receipt["required"] and receipt["retained"])
-        self.assertEqual(receipt["sha256"], entry["restore"])
-
-    def test_protocol(self):
+    def test_refit_protocol_all_three(self):
         torch.set_num_threads(1)
         entries = json.loads(Path("manifest.json").read_bytes())["entries"]
+        self.assertEqual([e["spec"]["name"] for e in entries], ["refit-23", "refit-31", "refit-43"])
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
             link = Transport(2)
@@ -94,6 +62,16 @@ class TestShard(unittest.TestCase):
                     True,
                     "cpu",
                 )
-                assert link.epochs[:2] == ([2, 3] if not i else [1, 2])
-                assert row["record"]["epoch"] >= 9
-                assert row["spec"] == e["spec"]
+                self.assertEqual(link.epochs[:2], [2, 3] if not i else [1, 2])
+                self.assertEqual(row["record"]["epoch"], 36)
+                self.assertEqual(row["record"]["seed"], e["spec"]["seed"])
+                self.assertFalse(row["record"]["stopped"])
+                self.assertEqual(row["spec"], e["spec"])
+                pt = root / str(i) / "shards/lra6--Retrieval--GRU" / (e["spec"]["name"] + ".pt")
+                self.assertTrue(pt.is_file())
+                self.assertFalse((root / str(i) / "shards/lra6--Retrieval--GRU" / (e["spec"]["name"] + f".{e['spec']['seed']}.pt")).exists())
+                self.assertEqual(sha(pt.read_bytes()), row["sha256"])
+
+
+if __name__ == "__main__":
+    unittest.main()
