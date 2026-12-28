@@ -36,7 +36,7 @@ class TestShard(unittest.TestCase):
     def test_refit_resume_manifest_fields(self):
         entries = json.loads(Path("manifest.json").read_bytes())["entries"]
         self.assertEqual([e["spec"]["name"] for e in entries], ["refit-23", "refit-31", "refit-43"])
-        self.assertEqual([e["epoch"] for e in entries], [16, 16, 16])
+        self.assertEqual([e["epoch"] for e in entries], [24, 24, 24])
         for e in entries:
             self.assertEqual(len(e["restore"]), 64)
             self.assertTrue(e["spec"]["final"])

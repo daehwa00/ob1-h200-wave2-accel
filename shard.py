@@ -1,4 +1,4 @@
-"""Transport adapter around the unmodified R3 planner, trial and trainer for R2t 3-seed refits (ep 16->36)."""
+"""Transport adapter around the unmodified R3 planner, trial and trainer for R2u 3-seed refits (ep 24->36)."""
 
 import os
 import sys
@@ -20,7 +20,7 @@ WINNER_CFG = {
 }
 REFIT_SEEDS = (23, 31, 43)
 REFIT_LIMIT = 36
-RESUME_EPOCH = 16
+RESUME_EPOCH = 24
 
 
 def _check_refit_spec(spec):
@@ -160,7 +160,7 @@ def run(entry, root, out, link, stop, deadline, synthetic=False, device="cuda"):
         def step(self, model, opt, best, epoch, offset, n, *args):
             super().step(model, opt, best, epoch, offset, n, *args)
             # If STOP hits during the very first resumed epoch, keep the verified
-            # epoch-16 boundary rather than discarding progress or saving a partial GRU.
+            # epoch-24 boundary rather than discarding progress or saving a partial GRU.
             if (
                 not synthetic
                 and epoch == entry["epoch"] + 1
