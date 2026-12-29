@@ -52,7 +52,7 @@ class TestRelay(unittest.TestCase):
 
     def run_supervisor(self, failures):
         self.failures["heartbeat"] = failures
-        for i in range(3):
+        for i in range(4):
             self.failures["result/" + main.output_key(i) + ".pt"] = [TimeoutError()]
             self.failures["result/" + main.output_key(i) + ".json"] = [TimeoutError()]
 
@@ -61,7 +61,7 @@ class TestRelay(unittest.TestCase):
             f = self.out / (main.output_key(i) + ".json")
             f.parent.mkdir(parents=True, exist_ok=True)
             f.with_suffix(".pt").write_bytes(b"state")
-            f.write_bytes(b'{"status":"done"}')
+            f.write_bytes(b'{"record":{"epoch":25}}')
             return type("Worker", (), {"stdin": io.BytesIO(), "poll": lambda self: 0})()
 
         with (
@@ -82,7 +82,7 @@ class TestRelay(unittest.TestCase):
             list(self.saved),
             [
                 "result/" + main.output_key(i) + ext
-                for i in range(3)
+                for i in range(4)
                 for ext in (".pt", ".json")
             ],
         )

@@ -1,4 +1,4 @@
-"""Run pinned, development-only Wave 2 R2v Retrieval GRU 3-seed refits (ep 32->36 FINAL) with isolated CUDA processes."""
+"""Run pinned, development-only Wave 3a lra6/Path-X/GRU candidates (c02-c05, seed=7, limit=25, final=false) with 4 isolated CUDA workers."""
 
 import concurrent.futures
 import hashlib
@@ -20,23 +20,29 @@ JOBS = [entry["job"] for entry in PLAN["entries"]]
 SEEDS = [entry["seeds"] for entry in PLAN["entries"]]
 ENTRIES = PLAN["entries"]
 assert [(j["suite"], j["task"], j["model"]) for j in JOBS] == [
-    ("lra6", "Retrieval", "GRU")
-] * 3
-assert SEEDS == [[23], [31], [43]]
-assert [e["spec"]["name"] for e in ENTRIES] == ["refit-23", "refit-31", "refit-43"]
+    ("lra6", "Path-X", "GRU")
+] * 4
+assert SEEDS == [[7], [7], [7], [7]]
+assert [e["spec"]["name"] for e in ENTRIES] == [
+    "c02-s7-e25",
+    "c03-s7-e25",
+    "c04-s7-e25",
+    "c05-s7-e25",
+]
 assert all(
-    e["spec"]["final"] is True
-    and e["spec"]["limit"] == 36
+    e["spec"]["final"] is False
+    and e["spec"]["limit"] == 25
+    and e["spec"]["seed"] == 7
     and e["spec"]["previous"] is None
-    and e["epoch"] == 32
-    and isinstance(e["restore"], str)
-    and len(e["restore"]) == 64
+    and e["epoch"] == 0
+    and e["restore"] is None
     for e in ENTRIES
 )
-assert len(PLAN["inputs"]) == 7
-assert {v["task"] for v in PLAN["inputs"].values()} == {"Retrieval"}
-MAX_WORKERS = 3
-LIMIT_GIB = 32
+assert len(PLAN["inputs"]) == 5
+assert {v["task"] for v in PLAN["inputs"].values()} == {"Path-X"}
+assert all("test" not in v["path"].lower() for v in PLAN["inputs"].values())
+MAX_WORKERS = 4
+LIMIT_GIB = 24
 MIN_FREE_MIB = 40960
 
 
@@ -50,7 +56,7 @@ STOP = OUT / "STOP"
 
 
 def output_key(i):
-    return "shards/lra6--Retrieval--GRU/" + ENTRIES[i]["spec"]["name"]
+    return "shards/lra6--Path-X--GRU/" + ENTRIES[i]["spec"]["name"]
 
 
 def child(index, root):
@@ -58,8 +64,8 @@ def child(index, root):
     from torch.optim.optimizer import register_optimizer_step_post_hook
 
     from overnight.hpo import atomic
-    from shard import run
     from pre import gpu
+    from shard import run
 
     gpu()
     torch.cuda.set_per_process_memory_fraction(
@@ -145,6 +151,7 @@ def supervise(root, link, pool):
     active = {}
     sent = set()
     done = []
+    errored = []
     bad = []
     paused = []
     ready = set()
@@ -167,15 +174,35 @@ def supervise(root, link, pool):
                 ret = proc.poll()
                 key = output_key(i)
                 if ret == 0:
-                    for suffix in (".pt", ".json"):
-                        name = key + suffix
+                    meta = json.loads((OUT / (key + ".json")).read_bytes())
+                    if "error" in meta:
+                        # Deterministic OB1 candidate error (e.g. nonfinite gradient/loss):
+                        # upload exact OB1 error JSON cleanly without crashing pod or peers.
+                        name = key + ".json"
                         digest = link.put(OUT / name, name)
                         sent.add(name)
-                        if notify(link, phase="returned", file=name, sha=digest):
+                        if notify(
+                            link,
+                            phase="returned_error",
+                            file=name,
+                            sha=digest,
+                            error=meta["error"],
+                        ):
                             STOP.touch()
+                    else:
+                        for suffix in (".pt", ".json"):
+                            name = key + suffix
+                            digest = link.put(OUT / name, name)
+                            sent.add(name)
+                            if notify(link, phase="returned", file=name, sha=digest):
+                                STOP.touch()
                 if ret is not None:
                     if ret == 0 and key + ".json" in sent:
-                        done.append(i)
+                        meta = json.loads((OUT / (key + ".json")).read_bytes())
+                        if "error" in meta:
+                            errored.append(i)
+                        else:
+                            done.append(i)
                     elif ret == 75:
                         if time.time() - START >= 34200:
                             STOP.touch()
@@ -193,8 +220,8 @@ def supervise(root, link, pool):
                         ):
                             STOP.touch()
                     del active[i]
-            # Avoid restarting a paused refit worker with less than one epoch budget left.
-            defer = paused and not done and elapsed > 34200 - 6000
+            # Avoid restarting a paused worker with less than one epoch budget left.
+            defer = paused and not done and not errored and elapsed > 34200 - 6000
             if not active and (
                 defer or not pending or STOP.exists() or elapsed >= 34000
             ):
@@ -229,6 +256,7 @@ def supervise(root, link, pool):
                     elapsed=round(elapsed),
                     progress=progress,
                     done=done,
+                    errored=errored,
                     failed=bad,
                     pending=len(pending),
                     tracebacks=sum(b.count("Traceback") for b in logs),
@@ -241,6 +269,7 @@ def supervise(root, link, pool):
         summary = {
             "phase": "stopped" if STOP.exists() or paused else "complete",
             "done": done,
+            "errored": errored,
             "failed": bad,
             "pending": pending + paused,
             "paused": paused,
@@ -271,7 +300,7 @@ if __name__ == "__main__":
             phase="start", start=START, test_access=False, jobs=len(JOBS), **stats()
         )
         with (
-            tempfile.TemporaryDirectory(prefix="ob1-wave2-") as d,
+            tempfile.TemporaryDirectory(prefix="ob1-wave3-") as d,
             concurrent.futures.ThreadPoolExecutor(4) as pool,
         ):
             sys.exit(supervise(Path(d), link, pool))

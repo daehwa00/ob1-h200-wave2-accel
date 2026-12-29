@@ -1,8 +1,13 @@
-import json, tempfile, unittest, torch
+import io
+import json
+import tempfile
+import unittest
 from pathlib import Path
 from unittest.mock import patch
-from link import sha
+
 import shard
+import torch
+from link import sha
 
 
 class Transport:
@@ -33,16 +38,20 @@ class Transport:
 
 
 class TestShard(unittest.TestCase):
-    def test_refit_resume_manifest_fields(self):
+    def test_manifest_fields(self):
         entries = json.loads(Path("manifest.json").read_bytes())["entries"]
-        self.assertEqual([e["spec"]["name"] for e in entries], ["refit-23", "refit-31", "refit-43"])
-        self.assertEqual([e["epoch"] for e in entries], [32, 32, 32])
+        self.assertEqual(
+            [e["spec"]["name"] for e in entries],
+            ["c02-s7-e25", "c03-s7-e25", "c04-s7-e25", "c05-s7-e25"],
+        )
+        self.assertEqual([e["epoch"] for e in entries], [0, 0, 0, 0])
         for e in entries:
-            self.assertEqual(len(e["restore"]), 64)
-            self.assertTrue(e["spec"]["final"])
-            self.assertEqual(e["spec"]["limit"], 36)
+            self.assertIsNone(e["restore"])
+            self.assertFalse(e["spec"]["final"])
+            self.assertEqual(e["spec"]["seed"], 7)
+            self.assertEqual(e["spec"]["limit"], 25)
 
-    def test_refit_protocol_all_three(self):
+    def test_fresh_start_and_stop_replay_all_four(self):
         torch.set_num_threads(1)
         entries = json.loads(Path("manifest.json").read_bytes())["entries"]
         with tempfile.TemporaryDirectory() as d:
@@ -72,106 +81,102 @@ class TestShard(unittest.TestCase):
                     "cpu",
                 )
                 self.assertEqual(link.epochs[:2], [2, 3] if not i else [1, 2])
-                self.assertEqual(row["record"]["epoch"], 36)
-                self.assertEqual(row["record"]["seed"], e["spec"]["seed"])
-                self.assertFalse(row["record"]["stopped"])
+                self.assertEqual(row["record"]["seed"], 7)
+                self.assertEqual(row["record"]["batch"], 64)
+                self.assertTrue(1 <= row["record"]["epoch"] <= 25)
+                self.assertTrue(
+                    row["record"]["epoch"] == 25 or row["record"]["stopped"] is True
+                )
                 self.assertEqual(row["spec"], e["spec"])
-                pt = root / str(i) / "shards/lra6--Retrieval--GRU" / (e["spec"]["name"] + ".pt")
+                pt = (
+                    root
+                    / str(i)
+                    / "shards/lra6--Path-X--GRU"
+                    / (e["spec"]["name"] + ".pt")
+                )
                 self.assertTrue(pt.is_file())
-                self.assertFalse((root / str(i) / "shards/lra6--Retrieval--GRU" / (e["spec"]["name"] + f".{e['spec']['seed']}.pt")).exists())
                 self.assertEqual(sha(pt.read_bytes()), row["sha256"])
 
-    def test_real_restore_rejects_bad_digest(self):
-        entries = json.loads(Path("manifest.json").read_bytes())["entries"]
-        e = entries[0]
-        class BadLink(Transport):
-            def request(self, key, data=None):
-                if key.endswith("meta.json"):
-                    return json.dumps(dict(size=4, sha256=e["restore"]))
-                return b"evil"
-        class DummyData:
-            y = [0] * 165176
-            cut = 147086
-            def config(self):
-                return dict(paired=True)
-        with tempfile.TemporaryDirectory() as d, patch.object(shard.h, "load", return_value=DummyData()):
-            with self.assertRaises(AssertionError):
-                shard.run(e, Path(d), Path(d), BadLink(), lambda: False, float("inf"), False, "cpu")
+    def test_nonfinite_error_isolated_without_pt(self):
+        torch.set_num_threads(1)
+        e = json.loads(Path("manifest.json").read_bytes())["entries"][0]
 
-    def test_final_completion_from_epoch32_to_36(self):
-        """Verify epoch 32->36 completion writes final .pt and .json, clears .mid.pt, and validates strictly."""
+        class DummyData:
+            y = [0] * 180000
+            cut = 160000
+
+            def config(self):
+                return shard.DATA_CONFIG
+
+        class DummySplit:
+            train = range(160000)
+            val = range(20000)
+
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d)
+            link = Transport()
+
+            def boom(*args, **kwargs):
+                raise FloatingPointError("nonfinite gradient/loss")
+
+            with (
+                patch.object(shard.h, "load", return_value=DummyData()),
+                patch.object(shard.h, "Prepared", return_value=DummySplit()),
+                patch.object(shard.train, "run_trial", side_effect=boom),
+            ):
+                row = shard.run(
+                    e, out, out, link, lambda: False, float("inf"), False, "cpu"
+                )
+            self.assertEqual(row["error"], "nonfinite gradient/loss")
+            self.assertNotIn("record", row)
+            self.assertNotIn("sha256", row)
+            base = out / "shards/lra6--Path-X--GRU" / e["spec"]["name"]
+            self.assertTrue(base.with_suffix(".json").is_file())
+            self.assertFalse(base.with_suffix(".pt").exists())
+
+    def test_real_data_assertion_rejects_bad_shape(self):
+        e = json.loads(Path("manifest.json").read_bytes())["entries"][0]
+
+        class DummyData:
+            y = [0] * 10
+            cut = 5
+
+            def config(self):
+                return shard.DATA_CONFIG
+
+        with (
+            tempfile.TemporaryDirectory() as d,
+            patch.object(shard.h, "load", return_value=DummyData()),
+        ):
+            with self.assertRaises(AssertionError):
+                shard.run(
+                    e, Path(d), Path(d), Transport(), lambda: False, float("inf"), False, "cpu"
+                )
+
+    def test_epoch_boundary_mid_checkpoint_roundtrip(self):
         import numpy as np
         from scripts.overnight.data import Dataset
+
         torch.set_num_threads(1)
         e = json.loads(Path("manifest.json").read_bytes())["entries"][0]
         spec = e["spec"]
         name = spec["name"]
-        seed = spec["seed"]
-        x = np.random.default_rng(7).integers(0, 256, (192, 32, 1), dtype=np.int16)
-        data = Dataset(
-            x,
-            np.arange(192) % 2,
-            cut=128,
-            vocab=257,
-            pair=x[::-1].copy(),
-            pair_lengths=np.full(192, 32),
-        )
+        rng = np.random.default_rng(7)
+        x = rng.normal(0.0, 1.0, (192, 32, 1)).astype(np.float32)
+        data = Dataset(x, np.arange(192) % 2, cut=128)
         with tempfile.TemporaryDirectory() as d:
             out = Path(d)
-            directory = out / "shards/lra6--Retrieval--GRU"
-            directory.mkdir(parents=True, exist_ok=True)
-            # First run synthetic to epoch 2, then rewrite saved checkpoint to epoch 32
             link = Transport()
-            row0 = shard.run(e, None, out / "seed", link, lambda: False, float("inf"), True, "cpu")
-            self.assertEqual(row0["record"]["epoch"], 36)
-            mid_seed = out / "seed" / "shards/lra6--Retrieval--GRU" / f"{name}.mid.pt"
-            self.assertFalse(mid_seed.exists())
-            import io
-            buf = io.BytesIO(link.saved)
-            mid_obj = torch.load(buf, weights_only=True, map_location="cpu")
-            mid_obj["epoch"] = 32
-            for st in mid_obj["opt"]["state"].values():
-                st["step"] = torch.tensor(32 * 3, dtype=st["step"].dtype)
-            out_buf = io.BytesIO()
-            torch.save(mid_obj, out_buf)
-            ep32_bytes = out_buf.getvalue()
-            # Validate epoch-32 checkpoint strictly on CPU
-            validated = shard.validate(spec, data.config(), io.BytesIO(ep32_bytes), True)
-            self.assertEqual(validated["epoch"], 32)
-            # Resume directly from epoch 32 to final limit=36 via real train.train()
-            mid_path = directory / (name + ".mid.pt")
-            mid_path.write_bytes(ep32_bytes)
-            seen_epochs = []
-            class Epoch32Remote(shard.progress.Progress):
-                def end_epoch(self, model, opt, best, epoch, batch, scan):
-                    seen_epochs.append(epoch)
-                    self.save(model, opt, best, epoch, batch, scan)
-            with patch.object(shard.train, "Progress", Epoch32Remote):
-                row = shard.train.train(
-                    spec,
-                    directory,
-                    directory / name,
-                    torch.device("cpu"),
-                    float("inf"),
-                    data=data,
-                    every=180,
-                )
-            self.assertEqual(seen_epochs, [33, 34, 35])
-            self.assertEqual(row["record"]["epoch"], 36)
-            self.assertEqual(row["record"]["seed"], seed)
-            self.assertEqual(row["record"]["batch"], 64)
-            self.assertFalse(row["record"]["stopped"])
-            self.assertFalse(mid_path.exists())
-            save = directory / f"{name}.{seed}.pt"
-            final_pt = directory / f"{name}.pt"
-            final_json = directory / f"{name}.json"
-            self.assertTrue(save.is_file() and final_json.is_file())
-            import os
-            os.replace(save, final_pt)
-            self.assertEqual(sha(final_pt.read_bytes()), row["sha256"])
-            ck = shard.validate(spec, data.config(), final_pt, False)
-            self.assertEqual(ck["record"], row["record"])
-            self.assertEqual(json.loads(final_json.read_bytes())["sha256"], row["sha256"])
+            row = shard.run(
+                e, None, out, link, lambda: False, float("inf"), True, "cpu"
+            )
+            self.assertIsNotNone(link.saved)
+            mid = shard.validate(spec, data.config(), io.BytesIO(link.saved), True)
+            self.assertTrue(1 <= mid["epoch"] < 25)
+            self.assertIn("best_epoch", mid["best"])
+            pt = out / "shards/lra6--Path-X--GRU" / (name + ".pt")
+            ck = shard.validate(spec, data.config(), pt, False)
+            self.assertEqual(ck["epoch"], row["record"]["epoch"])
 
 
 if __name__ == "__main__":

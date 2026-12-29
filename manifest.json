@@ -4,66 +4,66 @@
       "job": {
         "wave": "A3",
         "suite": "lra6",
-        "task": "Retrieval",
+        "task": "Path-X",
         "model": "GRU",
         "heavy": true,
         "core": false,
         "cluster": "hangang"
       },
       "seeds": [
-        23
+        7
       ],
       "spec": {
         "job": {
           "wave": "A3",
           "suite": "lra6",
-          "task": "Retrieval",
+          "task": "Path-X",
           "model": "GRU",
           "heavy": true,
           "core": false,
           "cluster": "hangang"
         },
-        "name": "refit-23",
+        "name": "c02-s7-e25",
         "cfg": {
-          "d_model": 64,
-          "depth": 2,
-          "lr": 0.00415241727533537,
+          "d_model": 32,
+          "depth": 3,
+          "lr": 0.004952708782069002,
           "weight_decay": 0.0,
-          "dropout": 0.1,
-          "grad_clip": 2.0
+          "dropout": 0.0,
+          "grad_clip": 0.5
         },
-        "seed": 23,
-        "limit": 36,
+        "seed": 7,
+        "limit": 25,
         "previous": null,
-        "final": true
+        "final": false
       },
-      "restore": "a5929f79338adbae40e5df923ca3b864b8cf84f80564940c6da82d1c078d65e0",
-      "epoch": 32
+      "restore": null,
+      "epoch": 0
     },
     {
       "job": {
         "wave": "A3",
         "suite": "lra6",
-        "task": "Retrieval",
+        "task": "Path-X",
         "model": "GRU",
         "heavy": true,
         "core": false,
         "cluster": "hangang"
       },
       "seeds": [
-        31
+        7
       ],
       "spec": {
         "job": {
           "wave": "A3",
           "suite": "lra6",
-          "task": "Retrieval",
+          "task": "Path-X",
           "model": "GRU",
           "heavy": true,
           "core": false,
           "cluster": "hangang"
         },
-        "name": "refit-31",
+        "name": "c03-s7-e25",
         "cfg": {
           "d_model": 64,
           "depth": 2,
@@ -72,104 +72,135 @@
           "dropout": 0.1,
           "grad_clip": 2.0
         },
-        "seed": 31,
-        "limit": 36,
+        "seed": 7,
+        "limit": 25,
         "previous": null,
-        "final": true
+        "final": false
       },
-      "restore": "e4f088aa5e5b67301cd8f0e19794d33f7f9ab24e9ca9905539bb4dd6ac812276",
-      "epoch": 32
+      "restore": null,
+      "epoch": 0
     },
     {
       "job": {
         "wave": "A3",
         "suite": "lra6",
-        "task": "Retrieval",
+        "task": "Path-X",
         "model": "GRU",
         "heavy": true,
         "core": false,
         "cluster": "hangang"
       },
       "seeds": [
-        43
+        7
       ],
       "spec": {
         "job": {
           "wave": "A3",
           "suite": "lra6",
-          "task": "Retrieval",
+          "task": "Path-X",
           "model": "GRU",
           "heavy": true,
           "core": false,
           "cluster": "hangang"
         },
-        "name": "refit-43",
+        "name": "c04-s7-e25",
         "cfg": {
           "d_model": 64,
-          "depth": 2,
-          "lr": 0.00415241727533537,
-          "weight_decay": 0.0,
+          "depth": 4,
+          "lr": 0.0005356089979683216,
+          "weight_decay": 0.001,
           "dropout": 0.1,
-          "grad_clip": 2.0
+          "grad_clip": 0.5
         },
-        "seed": 43,
-        "limit": 36,
+        "seed": 7,
+        "limit": 25,
         "previous": null,
-        "final": true
+        "final": false
       },
-      "restore": "1f1ef7c19399550e1dea7411ef9e54ac1b31dfb21ced4a2e40cf991234a5a3d6",
-      "epoch": 32
+      "restore": null,
+      "epoch": 0
+    },
+    {
+      "job": {
+        "wave": "A3",
+        "suite": "lra6",
+        "task": "Path-X",
+        "model": "GRU",
+        "heavy": true,
+        "core": false,
+        "cluster": "hangang"
+      },
+      "seeds": [
+        7
+      ],
+      "spec": {
+        "job": {
+          "wave": "A3",
+          "suite": "lra6",
+          "task": "Path-X",
+          "model": "GRU",
+          "heavy": true,
+          "core": false,
+          "cluster": "hangang"
+        },
+        "name": "c05-s7-e25",
+        "cfg": {
+          "d_model": 64,
+          "depth": 3,
+          "lr": 0.004952708782069002,
+          "weight_decay": 0.0,
+          "dropout": 0.0,
+          "grad_clip": 0.5
+        },
+        "seed": 7,
+        "limit": 25,
+        "previous": null,
+        "final": false
+      },
+      "restore": null,
+      "epoch": 0
     }
   ],
   "inputs": {
-    "27": {
-      "size": 108,
-      "sha": "d25950dab973429d109b0acbf3bfa6ef7ea9b513c4ce4170c88bb5ada3707a57",
-      "raw_sha": "d5051500ece06c6a0dc1e2280fb53c645780fd2f30d13f37f2e8b95b6710b44b",
-      "path": "lra/benchmarks/acl_retrieval_lra/metadata.json",
-      "task": "Retrieval"
+    "0": {
+      "size": 132,
+      "sha": "33f40d92d3c6956b5668c09f4ad898086604edb4696ecbd36a85738808d61a1b",
+      "raw_sha": "defb7d5b4a5a1714791ab352c6af32080b76c08b9870e665f75d6b25145ccf64",
+      "raw_size": 286,
+      "path": "lra/benchmarks/pathx_lra/metadata.json",
+      "task": "Path-X"
     },
-    "28": {
-      "size": 31089,
-      "sha": "1dc111916bc640febb81572dccc0f985be4d02193950015b7ae491024f2741ac",
-      "raw_sha": "508cae3454b50530b331c7bb1b022bf44d6d9b406b60054cfc1293fe73a13342",
-      "path": "lra/benchmarks/acl_retrieval_lra/train_labels.npy",
-      "task": "Retrieval"
+    "1": {
+      "size": 48615,
+      "sha": "07301935842fcd1ab9ed2d79d30f48a30313293e6097f311b2411c052832c867",
+      "raw_sha": "5d2d14c5744d970a50e8211656cffcc5a0ead30373df1505418a06db05e585d2",
+      "raw_size": 320128,
+      "path": "lra/benchmarks/pathx_lra/train_labels.npy",
+      "task": "Path-X"
     },
-    "29": {
-      "size": 424629,
-      "sha": "616991c612aeb0e177b132eab56b6f09b0e24f9f2b53abb355ec09bb38be14d9",
-      "raw_sha": "e475b3d8b68075ed299afa68fef87bec7c4b85012412e901441a78267ed564a2",
-      "path": "lra/benchmarks/acl_retrieval_lra/train_offsets0.npy",
-      "task": "Retrieval"
+    "2": {
+      "size": 630251953,
+      "sha": "166b68257c44cf41f9ec1cafa340d798a2f11f05a0fd166b739fdd8f38aa3a0f",
+      "raw_sha": "cdd0528a1e8bb63eb839e3441988306355696c0a6cc4c856a7d4f9730d2b8f9c",
+      "raw_size": 5242880128,
+      "path": "lra/benchmarks/pathx_lra/train_tokens.npy",
+      "task": "Path-X"
     },
-    "30": {
-      "size": 1024587456,
-      "sha": "cddcbc0c53de97700bed38a07854257433ccc8663fb3fa6bc6da54d7204e42f4",
-      "raw_sha": "e607120f87729f59120d854622f844f8defd079dec8e00ca3fe2bf995cb98909",
-      "path": "lra/benchmarks/acl_retrieval_lra/train_tokens0.npy",
-      "task": "Retrieval"
+    "3": {
+      "size": 6234,
+      "sha": "40a998af79a2e10e37abaf2681c1ed9c039bb0e09e3f64d534adff647234d7cf",
+      "raw_sha": "d2a8112cde0e5a18514048465097eeef923a380842b5161f884b3a0ce6681057",
+      "raw_size": 40128,
+      "path": "lra/benchmarks/pathx_lra/val_labels.npy",
+      "task": "Path-X"
     },
-    "31": {
-      "size": 4407,
-      "sha": "477ba507dc6f2bd152cda3b539ff3d9246d761782878ff0d363e8a0233764291",
-      "raw_sha": "19dcac6a5e7489a9f37d55227c119434248e4b8737d7997c47144b4634043cb2",
-      "path": "lra/benchmarks/acl_retrieval_lra/val_labels.npy",
-      "task": "Retrieval"
-    },
-    "32": {
-      "size": 52308,
-      "sha": "e387cdb2667c84c08e067c9ca1760b8565f8727169ef15bfd316f9342c7a230c",
-      "raw_sha": "51bad7fd8ead904952e505178b88386a411676ab0bd3e56ede1ea4b3ff564faa",
-      "path": "lra/benchmarks/acl_retrieval_lra/val_offsets0.npy",
-      "task": "Retrieval"
-    },
-    "33": {
-      "size": 125685414,
-      "sha": "f72017c9bd58f454968b2999bbf74fc6ae133f5605641be6c29d27c3efbb0b1b",
-      "raw_sha": "2e55d3ce94346e14efb1a020c9a090a3f0b48eb9837061475902b90020757cfc",
-      "path": "lra/benchmarks/acl_retrieval_lra/val_tokens0.npy",
-      "task": "Retrieval"
+    "4": {
+      "size": 78851698,
+      "sha": "e85e36f9fb993c7419139b6bc1d013dff1c7f8889c1ebf995e23cfab2b1e8dfa",
+      "raw_sha": "25b07aaddc576926df70d5558e8c826c57572528b530da2e0c7882becbe78636",
+      "raw_size": 655360128,
+      "path": "lra/benchmarks/pathx_lra/val_tokens.npy",
+      "task": "Path-X"
     }
   }
 }
