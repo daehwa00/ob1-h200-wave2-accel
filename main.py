@@ -1,4 +1,4 @@
-"""Run pinned, development-only Wave 2 R2u Retrieval GRU 3-seed refits (ep 24->36) with isolated CUDA processes."""
+"""Run pinned, development-only Wave 2 R2v Retrieval GRU 3-seed refits (ep 32->36 FINAL) with isolated CUDA processes."""
 
 import concurrent.futures
 import hashlib
@@ -28,7 +28,7 @@ assert all(
     e["spec"]["final"] is True
     and e["spec"]["limit"] == 36
     and e["spec"]["previous"] is None
-    and e["epoch"] == 24
+    and e["epoch"] == 32
     and isinstance(e["restore"], str)
     and len(e["restore"]) == 64
     for e in ENTRIES
